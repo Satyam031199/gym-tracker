@@ -2,7 +2,7 @@
 
 Scroll-driven deadlift landing page. Last updated: 24 December 2026.
 
-**Status:** Part 1 (hero) is built and awaiting approval. Part 2 (remaining sections) has not started.
+**Status:** Part 1 (hero) is built and awaiting approval. Part 2 (remaining sections) is built on branch `feature/remaining-sections` and awaiting review.
 
 Brief: [project.md](project.md) · Design: [design document](docs/superpowers/specs/2026-12-24-deadlift-landing-design.md)
 
@@ -47,7 +47,8 @@ Improvements:
 
 ### Checks
 - [x] Lift tests: 7 passed
-- [x] Browser tests: 27 passed, 1 skipped (mouse wheel test, not relevant on mobile)
+- [x] All unit tests, including the lift tests and the new sections: 59 passed
+- [x] Browser tests: 52 passed, 4 skipped on mobile (mouse wheel and three account tests). The sign-up test once ran past its 30-second limit in the full run and passed when run on its own
 - [x] Type check and production build
 - [x] 60 fps on a laptop with Intel UHD graphics (re-measured with the light studio)
 - [ ] Test on a real phone
@@ -55,15 +56,15 @@ Improvements:
 
 ## Part 2: Remaining sections
 
-Starts once the hero is approved.
+Built before the hero was approved; the hero is still awaiting approval. [Design](docs/superpowers/specs/2026-12-24-remaining-sections-design.md)
 
-- [ ] Workout Tracking: log sets, reps and weights
-- [ ] Progress Analytics: strength, volume and personal records
-- [ ] Exercise Library: search and filter exercises
-- [ ] Personal Progress: consistency and improvements
-- [ ] Final call to action
-- [ ] Sample data, clearly labelled as sample
-- [ ] Tests and responsive checks for the new sections
+- [x] Workout Tracking: log sets, reps and weights
+- [x] Progress Analytics: strength, volume and personal records
+- [x] Exercise Library: search and filter exercises
+- [x] Personal Progress: consistency and improvements
+- [x] Final call to action
+- [x] Sample data, clearly labelled as sample
+- [x] Tests and responsive checks for the new sections
 
 ## Part 3: Accounts and the working tracker
 

@@ -1,4 +1,5 @@
 import { DeadliftHero } from '../features/deadlift/DeadliftHero'
+import { FinalCta } from '../sections/FinalCta'
 import { ProgressAnalytics } from '../sections/analytics/ProgressAnalytics'
 import { ExerciseLibrary } from '../sections/library/ExerciseLibrary'
 import { PersonalProgress } from '../sections/progress/PersonalProgress'
@@ -12,6 +13,7 @@ export default function Home() {
       <ProgressAnalytics />
       <ExerciseLibrary />
       <PersonalProgress />
+      <FinalCta />
     </main>
   )
 }
