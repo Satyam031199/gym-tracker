@@ -13,12 +13,10 @@
     "test:browser": "playwright test",
     "start": "next start",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
+    "db:seed-dummy": "tsx --env-file=.env.local scripts/seed-dummy.ts",
     "test:neon": "vitest run --config vitest.neon.config.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0",
-    "@aws-sdk/s3-presigned-post": "^3.1197.0",
-    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@fontsource-variable/archivo": "5.3.1",
     "@gsap/react": "2.1.2",
     "@neon/auth": "^0.9.0",
@@ -26,7 +24,6 @@
     "@neon/env": "^2.1.32",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
-    "files-sdk": "^3.3.0",
     "gsap": "3.15.1",
     "next": "16.5.3",
     "pg": "^8.23.1",

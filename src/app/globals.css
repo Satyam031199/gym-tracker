@@ -1,5 +1,5 @@
-@import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @theme {
   --color-ink: #14171a;
@@ -7,12 +7,16 @@
   --color-studio: #d5dade;
   --color-chalk: #f6f8f9;
   --color-plate: #d0202e;
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
 }
 
 /* Dark mode flips the same tokens: ink is always text, chalk is always text on ink. */
-:root { color-scheme: light; --glow: #f7f9fa; --glow-edge: #e6eaed; }
-:root[data-theme='dark'] {
+:root {
+  color-scheme: light;
+  --glow: #f7f9fa;
+  --glow-edge: #e6eaed;
+}
+:root[data-theme="dark"] {
   color-scheme: dark;
   --color-ink: #f4f6f7;
   --color-steel: #bcc4ca;
@@ -27,23 +31,164 @@
 @custom-variant wide (@media (min-aspect-ratio: 1/1));
 @custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 500px));
 
-html { background: var(--color-studio); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
-body { margin: 0; font-family: var(--font-sans); overflow-x: clip; }
-.display { font-stretch: 118%; font-weight: 640; letter-spacing: -0.035em; line-height: 0.95; text-wrap: balance; }
-.studio { background: radial-gradient(ellipse 62% 75% at 68% 40%, var(--glow) 0%, var(--glow-edge) 48%, transparent 100%), var(--color-studio); }
-@media (max-aspect-ratio: 1/1) { .studio { background: radial-gradient(ellipse 100% 55% at 50% 32%, var(--glow) 0%, var(--glow-edge) 50%, transparent 100%), var(--color-studio); } }
-.num { font-variant-numeric: tabular-nums; }
+html {
+  background: var(--color-studio);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+.display {
+  font-stretch: 118%;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.studio {
+  background:
+    radial-gradient(
+      ellipse 62% 75% at 68% 40%,
+      var(--glow) 0%,
+      var(--glow-edge) 48%,
+      transparent 100%
+    ),
+    var(--color-studio);
+}
+@media (max-aspect-ratio: 1/1) {
+  .studio {
+    background:
+      radial-gradient(
+        ellipse 100% 55% at 50% 32%,
+        var(--glow) 0%,
+        var(--glow-edge) 50%,
+        transparent 100%
+      ),
+      var(--color-studio);
+  }
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
 /* Tailwind v4 dropped the pointer cursor on buttons; this puts it back everywhere, except on disabled buttons. */
 @layer base {
-  button:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer; }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 /* Text fields show focus by darkening their border instead (see `field` in features/log/ui.ts). */
-:focus-visible:not(input, textarea, select) { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 4px; }
+:focus-visible:not(input, textarea, select) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
 
 /* Sections rise in as they scroll into view. Without support, or with reduced motion, they are simply there. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
-    @keyframes reveal { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        translate: 0 24px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}
+
+/* The log page's motion. All of it is decoration: with reduced motion every element is simply in place.
+   Fill mode is backwards, not both, so once an animation ends it lets go and hover styles still apply. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Blocks rise in on load, 70ms apart in the order --i gives. */
+  .rise {
+    animation: rise 640ms cubic-bezier(0.2, 0.7, 0.2, 1)
+      calc(var(--i, 0) * 70ms) backwards;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  /* Calendar squares fill in week by week once the Activity card has risen. */
+  .cell-in {
+    animation: cell-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1)
+      calc(400ms + var(--w, 0) * 10ms) backwards;
+  }
+  @keyframes cell-in {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+
+  /* Short fades for content that changes in place: the picked day's exercises, the chart's figures. */
+  .fade-in {
+    animation: fade-in 320ms ease-out calc(var(--i, 0) * 50ms) backwards;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  /* The progress line draws in from the left; its dots and the best-set marker appear as it reaches them. */
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 300ms backwards;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .dot-in {
+    animation: fade 240ms ease-out calc(300ms + var(--d, 0) * 1000ms) backwards;
+  }
+  .pop-in {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(350ms + var(--d, 0) * 1000ms) backwards;
+  }
+  /* Volume bars grow up from the baseline, left to right; --d is the bar's share of the way across. */
+  .grow-in {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: grow-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1)
+      calc(450ms + var(--d, 0) * 400ms) backwards;
+  }
+  @keyframes grow-in {
+    from {
+      scale: 1 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
   }
 }

@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { formatDate, formatDay, shiftMonths, toTime } from '../../lib/dates'
 import { linearScale, niceTicks } from '../../sections/analytics/scale'
 import { pointsBetween, type ExerciseProgress, type ProgressPoint } from './history'
 import { field, label } from './ui'
+import { useSize } from './useSize'
 
 // Data in ink, the best set in plate, grid in faint ink, as on the landing page charts.
 // DEFAULT_HEIGHT is the chart's height when stacked. Beside the activity calendar (2xl) it fills whatever the card has left.
@@ -24,23 +25,6 @@ const PRESETS = [
   { id: 'custom', label: 'Custom', name: 'Custom range', months: null },
 ] as const
 type Preset = (typeof PRESETS)[number]['id']
-
-/** Tracks an element's size so the chart can draw at its real size, keeping text a fixed size. */
-function useSize(fallback: { width: number; height: number }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState(fallback)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => setSize({
-      width: Math.max(240, Math.round(entry.contentRect.width)),
-      height: Math.max(120, Math.round(entry.contentRect.height)),
-    }))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, size] as const
-}
 
 /** The exercise picker and date range, then the chart for that slice. `today` anchors the preset ranges. */
 export function ExerciseProgressChart({ exercises, today }: { exercises: ExerciseProgress[]; today: string }) {
@@ -70,7 +54,7 @@ export function ExerciseProgressChart({ exercises, today }: { exercises: Exercis
             {PRESETS.map((p) => (
               <button key={p.id} type="button" aria-pressed={preset === p.id} aria-label={p.name.startsWith(p.label) ? p.name : `${p.label}, ${p.name.toLowerCase()}`}
                 onClick={() => setPreset(p.id)}
-                className="flex-1 rounded-full px-1 py-1.5 text-[13px] font-medium text-steel sm:flex-none sm:px-3 sm:text-sm transition-colors hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
+                className="flex-1 rounded-full px-1 py-1.5 text-[13px] font-medium text-steel sm:flex-none sm:px-3 sm:text-sm transition-[color,background-color,box-shadow] duration-200 hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
                 {p.label}
               </button>
             ))}
@@ -112,6 +96,7 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
   const x = linearScale([toTime(first.date), toTime(latest.date)], [PLOT.left + 8, width - PLOT.right - 8])
   const y = linearScale([ticks[0], ticks[ticks.length - 1]], [height - PLOT.bottom, PLOT.top])
   const at = (i: number) => ({ cx: x(toTime(points[i].date)), cy: y(points[i].topKg) })
+  const along = (i: number) => (points.length > 1 ? (at(i).cx - at(0).cx) / (at(points.length - 1).cx - at(0).cx) : 1)
 
   function onMove(e: React.PointerEvent<SVGSVGElement>) {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left
@@ -129,7 +114,7 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <dl className="mt-8 grid grid-cols-3 gap-4 sm:max-w-xl sm:gap-8">
+      <dl style={{ '--i': 0 } as React.CSSProperties} className="fade-in mt-8 grid grid-cols-3 gap-4 sm:max-w-xl sm:gap-8">
         {stats.map((s) => (
           <div key={s.label}>
             <dt className="text-xs text-steel">{s.label}</dt>
@@ -149,11 +134,13 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
               <text x={PLOT.left - 8} y={y(tick) + 4} textAnchor="end" fontSize={TEXT} fill="var(--color-steel)">{num(tick)}</text>
             </g>
           ))}
-          <polyline points={points.map((_, i) => `${at(i).cx},${at(i).cy}`).join(' ')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-          {points.length <= MAX_DOTS && points.map((p, i) => <circle key={p.date} {...at(i)} r={4} fill="currentColor" stroke="var(--color-chalk)" strokeWidth={2} />)}
-          <circle {...at(bestIndex)} r={6} fill="var(--color-plate)" stroke="var(--color-chalk)" strokeWidth={2} />
+          {/* pathLength={1} lets the CSS draw the line in with a dash of length 1, whatever its real length.
+              Each dot appears as the line reaches it: --d is its share of the way across. */}
+          <polyline className="draw" pathLength={1} points={points.map((_, i) => `${at(i).cx},${at(i).cy}`).join(' ')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          {points.length <= MAX_DOTS && points.map((p, i) => <circle key={p.date} {...at(i)} className="dot-in" style={{ '--d': along(i) } as React.CSSProperties} r={4} fill="currentColor" stroke="var(--color-chalk)" strokeWidth={2} />)}
+          <circle {...at(bestIndex)} className="pop-in" style={{ '--d': along(bestIndex) } as React.CSSProperties} r={6} fill="var(--color-plate)" stroke="var(--color-chalk)" strokeWidth={2} />
           <text x={at(bestIndex).cx} y={at(bestIndex).cy - 12} textAnchor={at(bestIndex).cx > width - 70 ? 'end' : at(bestIndex).cx < PLOT.left + 70 ? 'start' : 'middle'}
-            fontSize={13} fontWeight={700} fill="currentColor">Best {num(best.topKg)} kg</text>
+            className="pop-in" style={{ '--d': along(bestIndex) } as React.CSSProperties} fontSize={13} fontWeight={700} fill="currentColor">Best {num(best.topKg)} kg</text>
           <text x={PLOT.left + 8} y={height - 10} fontSize={TEXT} fill="var(--color-steel)">{formatDate(first.date)}</text>
           {points.length > 1 && <text x={width - PLOT.right - 8} y={height - 10} textAnchor="end" fontSize={TEXT} fill="var(--color-steel)">{formatDate(latest.date)}</text>}
           {shown && <>
@@ -162,7 +149,7 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
           </>}
         </svg>
         {shown && (
-          <div aria-hidden className="pointer-events-none absolute top-0 rounded-lg bg-ink px-3 py-2 text-xs whitespace-nowrap text-chalk shadow-lg"
+          <div aria-hidden className="pointer-events-none absolute top-0 rounded-lg transition-[left] duration-100 ease-out bg-ink px-3 py-2 text-xs whitespace-nowrap text-chalk shadow-lg"
             style={{ left: shown.cx, transform: `translateX(${shown.cx > width / 2 ? 'calc(-100% - 12px)' : '12px'})` }}>
             <span className="block text-chalk/75">{formatDay(shown.point.date)}</span>
             <span className="num font-semibold">{num(shown.point.topKg)} kg × {shown.point.reps}</span>

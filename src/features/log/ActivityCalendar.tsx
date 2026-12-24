@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { DAY, formatDate, formatMonth, formatWeekday, toIso, toTime } from '../../lib/dates'
-import { activityLevel, activityWeeks, dayDetail, LEVEL_STARTS, type LoggedSet } from './history'
+import { DAY, formatDate, formatWeekday, toIso, toTime } from '../../lib/dates'
+import { activityLevel, activityWeeks, dayDetail, LEVEL_STARTS, monthLabels, type LoggedSet } from './history'
 
 // One hue, light to dark (light to bright in dark mode): more sets, stronger ink.
 const SHADES = ['bg-ink/10', 'bg-ink/30', 'bg-ink/55', 'bg-ink/80', 'bg-ink'] as const
@@ -32,14 +32,7 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
   const detail = dayDetail(sets, selected)
   const count = detail.reduce((n, e) => n + e.sets.length, 0)
 
-  // A month name sits over the first week that starts in that month, if the previous name is far enough away.
-  let lastLabel = -4
-  const months = grid.map((week, i) => {
-    const starts = i === 0 || formatMonth(week[0].date) !== formatMonth(grid[i - 1][0].date)
-    if (!starts || i - lastLabel < 4) return ''
-    lastLabel = i
-    return formatMonth(week[0].date)
-  })
+  const months = monthLabels(grid)
 
   function onKeyDown(e: React.KeyboardEvent) {
     const step = STEPS[e.key]
@@ -64,15 +57,16 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
           {DAY_LETTERS.map((d, i) => <span key={i} aria-hidden className="self-center pr-1">{d}</span>)}
           {grid.map((week, i) => [
             <span key={`m${week[0].date}`} aria-hidden className="w-0 whitespace-nowrap">{months[i]}</span>,
+            // --w is the week's column, so the squares fill in left to right on load.
             ...week.map((d) => d.future
               ? <span key={d.date} className={cell} />
-              : <button key={d.date} type="button" data-level={activityLevel(d.sets)}
+              : <button key={d.date} type="button" data-level={activityLevel(d.sets)} style={{ '--w': i } as React.CSSProperties}
                 ref={(el) => { if (el) buttons.current.set(d.date, el); else buttons.current.delete(d.date) }}
                 // Only the selected day is in the tab order; the arrow keys reach the rest.
                 tabIndex={d.date === selected ? 0 : -1} aria-pressed={d.date === selected}
                 aria-label={`${dayName(d.date)}: ${setsText(d.sets)}`} title={`${dayName(d.date)}: ${setsText(d.sets)}`}
                 onClick={() => setSelected(d.date)}
-                className={`${cell} ${SHADES[activityLevel(d.sets)]} cursor-pointer outline-offset-1 hover:ring-1 hover:ring-ink/50 focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-plate`} />),
+                className={`${cell} ${SHADES[activityLevel(d.sets)]} cell-in cursor-pointer outline-offset-1 transition-[scale,box-shadow] duration-150 hover:scale-125 hover:ring-1 hover:ring-ink/50 focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-plate`} />),
           ])}
         </div>
       </div>
@@ -90,9 +84,10 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
           </p>
         </div>
         {count === 0 ? <p className="mt-2 text-sm text-steel">Nothing logged on this day. Pick a shaded square to see a training day.</p> : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {detail.map((exercise) => (
-              <li key={exercise.name} className="rounded-xl bg-chalk p-4">
+          // Keyed on the day, so the cards fade in afresh each time a new day is picked.
+          <ul key={selected} className="mt-3 grid gap-3 sm:grid-cols-2">
+            {detail.map((exercise, i) => (
+              <li key={exercise.name} className="fade-in rounded-xl bg-chalk p-4" style={{ '--i': i } as React.CSSProperties}>
                 <p className="font-semibold">{exercise.name}</p>
                 <ol className="num mt-2 flex flex-wrap gap-1.5 text-sm">
                   {exercise.sets.map((s, i) => (

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { currentUserId } from '../../lib/auth/server'
 import { addSet, deleteSet } from '../../features/log/sets'
-import { detectImage, MAX_PHOTO_BYTES, parseSetInput } from '../../features/log/validate'
+import { parseSetInput } from '../../features/log/validate'
 
 export type LogState = { error?: string; ok?: boolean }
 
@@ -14,18 +14,8 @@ export async function logSet(_prev: LogState, form: FormData): Promise<LogState>
   const input = parseSetInput(form)
   if ('error' in input) return input
 
-  const file = form.get('photo')
-  let photo
-  if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_PHOTO_BYTES) return { error: 'Photos must be 4 MB or smaller.' }
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    const type = detectImage(bytes)
-    if (!type) return { error: 'Photos must be JPEG, PNG or WebP.' }
-    photo = { bytes, type }
-  }
-
   try {
-    await addSet(userId, input, photo)
+    await addSet(userId, input)
   } catch (error) {
     console.error('logSet failed', error)
     return { error: 'That set could not be saved. Try again.' }

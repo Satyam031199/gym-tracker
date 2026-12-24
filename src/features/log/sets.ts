@@ -1,53 +1,38 @@
-import { randomUUID } from 'node:crypto'
 import { db } from '../../lib/db'
-import { storage } from '../../lib/storage'
-import { isUuid, type ImageType, type SetInput } from './validate'
+import { isUuid, type SetInput } from './validate'
 import type { LoggedSet } from './history'
 
 /**
  * Data access for logged sets. Every function takes the user id from a verified session,
  * and every query filters on it, so one person can never read or change another's sets.
  */
-export type WorkoutSet = SetInput & { id: string; photoKey: string | null; loggedAt: Date }
-type Row = { id: string; exercise: string; weight_kg: string; reps: number; photo_key: string | null; logged_at: Date }
+export type WorkoutSet = SetInput & { id: string; loggedAt: Date }
+type Row = { id: string; exercise: string; weight_kg: string; reps: number; logged_at: Date }
 
-const toSet = (r: Row): WorkoutSet => ({ id: r.id, exercise: r.exercise, weightKg: Number(r.weight_kg), reps: r.reps, photoKey: r.photo_key, loggedAt: r.logged_at })
+const toSet = (r: Row): WorkoutSet => ({ id: r.id, exercise: r.exercise, weightKg: Number(r.weight_kg), reps: r.reps, loggedAt: r.logged_at })
 
 export async function listSets(userId: string, limit = 50): Promise<WorkoutSet[]> {
   const { rows } = await db().query<Row>(
-    'select id, exercise, weight_kg, reps, photo_key, logged_at from workout_set where user_id = $1 order by logged_at desc limit $2',
+    'select id, exercise, weight_kg, reps, logged_at from workout_set where user_id = $1 order by logged_at desc limit $2',
     [userId, limit],
   )
   return rows.map(toSet)
 }
 
-export async function addSet(userId: string, input: SetInput, photo?: { bytes: Uint8Array; type: ImageType }): Promise<WorkoutSet> {
-  // The key starts with the owner's id, so objects can be traced to an account and removed with it.
-  const photoKey = photo ? `users/${userId}/${randomUUID()}.${photo.type.ext}` : null
-  if (photo && photoKey) await storage().upload(photoKey, photo.bytes, { contentType: photo.type.mime })
-  try {
-    const { rows } = await db().query<Row>(
-      'insert into workout_set (user_id, exercise, weight_kg, reps, photo_key) values ($1, $2, $3, $4, $5) returning id, exercise, weight_kg, reps, photo_key, logged_at',
-      [userId, input.exercise, input.weightKg, input.reps, photoKey],
-    )
-    return toSet(rows[0])
-  } catch (error) {
-    if (photoKey) await storage().delete(photoKey).catch(() => {})
-    throw error
-  }
+export async function addSet(userId: string, input: SetInput): Promise<WorkoutSet> {
+  const { rows } = await db().query<Row>(
+    'insert into workout_set (user_id, exercise, weight_kg, reps) values ($1, $2, $3, $4) returning id, exercise, weight_kg, reps, logged_at',
+    [userId, input.exercise, input.weightKg, input.reps],
+  )
+  return toSet(rows[0])
 }
 
-/** Deletes the set and its photo. Returns false if the set does not exist or belongs to someone else. */
+/** Deletes the set. Returns false if the set does not exist or belongs to someone else. */
 export async function deleteSet(userId: string, id: string): Promise<boolean> {
   if (!isUuid(id)) return false
-  const { rows } = await db().query<{ photo_key: string | null }>('delete from workout_set where id = $1 and user_id = $2 returning photo_key', [id, userId])
-  if (!rows.length) return false
-  if (rows[0].photo_key) await storage().delete(rows[0].photo_key)
-  return true
+  const { rowCount } = await db().query('delete from workout_set where id = $1 and user_id = $2', [id, userId])
+  return (rowCount ?? 0) > 0
 }
-
-/** A short-lived link to a private photo. Only call it for a set already loaded for the signed-in user. */
-export const photoUrl = (key: string) => storage().url(key, { expiresIn: 600 })
 
 /**
  * Every set the user has logged, oldest first, for the dashboard, dated by the UK day it was logged on.

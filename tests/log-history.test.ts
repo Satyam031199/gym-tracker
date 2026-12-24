@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleLog, sampleToday, trainingDays, weeks } from '../src/data/sample'
-import { activityLevel, activityStart, activityWeeks, dayDetail, exerciseProgress, pointsBetween, trainedDays, type LoggedSet } from '../src/features/log/history'
+import { activityLevel, activityStart, activityWeeks, dayDetail, exerciseKey, exerciseProgress, lastTimes, monthLabels, pointsBetween, trainedDays, weeklyVolume, type LoggedSet } from '../src/features/log/history'
 import { londonToday, mondayOf, shiftMonths } from '../src/lib/dates'
 
 const DAY = 86_400_000
@@ -21,6 +21,19 @@ describe('activityWeeks', () => {
     expect(days.find((d) => d.date === '2026-12-24')).toEqual({ date: '2026-12-24', sets: 2, future: false })
     expect(days[0].sets).toBe(1)
     expect(days.filter((d) => d.future).map((d) => d.date)).toEqual(['2026-12-25', '2026-12-26', '2026-12-27'])
+  })
+})
+
+describe('monthLabels', () => {
+  const labelled = (today: string) => monthLabels(activityWeeks(today, [])).flatMap((label, i) => (label ? [`${i} ${label}`] : []))
+
+  it('leaves out a first month too short to label, rather than the month after it', () => {
+    expect(labelled('2026-12-25').slice(0, 2)).toEqual(['2 Jan', '6 Feb'])
+    expect(labelled('2026-12-25')).toHaveLength(12)
+  })
+  it('labels the first column when the next month is far enough along', () => {
+    // Grid starts Monday 1 September 2025, so October begins five columns later.
+    expect(labelled('2026-08-31').slice(0, 2)).toEqual(['0 Sep', '5 Oct'])
   })
 })
 
@@ -127,5 +140,50 @@ describe('dayDetail', () => {
   })
   it('is empty on a rest day', () => {
     expect(dayDetail(sets, '2026-12-16')).toEqual([])
+  })
+})
+
+describe('lastTimes', () => {
+  const last = lastTimes([
+    set('2026-12-10', 'Bench press', 110, 3),
+    set('2026-12-18', 'Bench press', 100, 8),
+    set('2026-12-18', 'bench  Press', 100, 6),
+    set('2026-12-18', 'Bench press', 80, 12),
+    set('2026-12-20', 'Squat', 140, 5),
+  ])
+
+  it('takes the heaviest set of the most recent day, ignoring older heavier days', () => {
+    expect(last['bench press']).toEqual({ date: '2026-12-18', weightKg: 100, reps: 8 })
+    expect(last.squat).toEqual({ date: '2026-12-20', weightKg: 140, reps: 5 })
+  })
+  it('matches names whatever their case or spacing', () => {
+    expect(last[exerciseKey('  BENCH   press ')]).toBe(last['bench press'])
+    expect(Object.keys(last)).toEqual(['bench press', 'squat'])
+  })
+})
+
+describe('weeklyVolume', () => {
+  // 2026-12-24 is a Thursday; its week starts on Monday 2026-12-21.
+  it('adds weight × reps per Monday-to-Sunday week, keeping empty weeks at zero', () => {
+    const weeks = weeklyVolume([
+      set('2026-12-07', 'Squat', 100, 5),
+      set('2026-12-13', 'Squat', 100, 5),
+      set('2026-12-21', 'Bench press', 82.5, 3),
+      set('2026-12-24', 'Deadlift', 140, 2),
+    ], '2026-12-24')
+    expect(weeks).toEqual([
+      { week: '2026-12-07', volumeKg: 1000, sets: 2 },
+      { week: '2026-12-14', volumeKg: 0, sets: 0 },
+      { week: '2026-12-21', volumeKg: 528, sets: 2 },
+    ])
+  })
+  it('shows at most the last 12 weeks, this week included', () => {
+    const weeks = weeklyVolume([set('2025-01-06', 'Squat', 100), set('2026-12-24', 'Squat', 100)], '2026-12-24')
+    expect(weeks).toHaveLength(12)
+    expect(weeks[0].week).toBe('2026-10-05')
+    expect(weeks.at(-1)).toEqual({ week: '2026-12-21', volumeKg: 500, sets: 1 })
+  })
+  it('gives nothing when nothing is logged', () => {
+    expect(weeklyVolume([], '2026-12-24')).toEqual([])
   })
 })
