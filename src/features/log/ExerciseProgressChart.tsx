@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { formatDate, formatDay, toTime } from '../../lib/dates'
+import { formatDate, formatDay, shiftMonths, toTime } from '../../lib/dates'
 import { linearScale, niceTicks } from '../../sections/analytics/scale'
-import type { ExerciseProgress } from './history'
+import { pointsBetween, type ExerciseProgress, type ProgressPoint } from './history'
 import { field, label } from './ui'
 
 // Data in ink, the best set in plate, grid in faint ink, as on the landing page charts.
@@ -13,6 +13,16 @@ const TEXT = 12
 const MAX_DOTS = 40
 
 const num = (v: number) => v.toLocaleString('en-GB')
+
+const PRESETS = [
+  { id: '1m', label: '1M', name: 'Last month', months: 1 },
+  { id: '3m', label: '3M', name: 'Last 3 months', months: 3 },
+  { id: '6m', label: '6M', name: 'Last 6 months', months: 6 },
+  { id: '1y', label: '1Y', name: 'Last year', months: 12 },
+  { id: 'all', label: 'All', name: 'All time', months: null },
+  { id: 'custom', label: 'Custom', name: 'Custom range', months: null },
+] as const
+type Preset = (typeof PRESETS)[number]['id']
 
 /** Tracks an element's width so the chart can draw at its real size, keeping text a fixed size. */
 function useWidth(fallback: number) {
@@ -28,15 +38,65 @@ function useWidth(fallback: number) {
   return [ref, width] as const
 }
 
-export function ExerciseProgressChart({ exercises }: { exercises: ExerciseProgress[] }) {
-  const id = useId()
+/** The exercise picker and date range, then the chart for that slice. `today` anchors the preset ranges. */
+export function ExerciseProgressChart({ exercises, today }: { exercises: ExerciseProgress[]; today: string }) {
   const [selected, setSelected] = useState(exercises[0]?.name ?? '')
-  const [hover, setHover] = useState<number | null>(null)
-  const [box, width] = useWidth(640)
+  const [preset, setPreset] = useState<Preset>('1y')
+  const [custom, setCustom] = useState({ from: shiftMonths(today, -12), to: today })
   const exercise = exercises.find((e) => e.name === selected) ?? exercises[0]
   if (!exercise) return null
 
-  const points = exercise.points
+  const earliest = exercise.points[0].date
+  const months = PRESETS.find((p) => p.id === preset)?.months
+  const [from, to] = preset === 'custom' ? [custom.from, custom.to] : [months ? shiftMonths(today, -months) : undefined, undefined]
+  const points = pointsBetween(exercise.points, from, to)
+  const rangeName = preset === 'custom' ? `${formatDate(custom.from)} to ${formatDate(custom.to)}` : PRESETS.find((p) => p.id === preset)!.name.toLowerCase()
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <label className={`${label} w-full sm:w-64`}>Exercise
+          <select value={exercise.name} onChange={(e) => setSelected(e.target.value)} className={field}>
+            {exercises.map((e) => <option key={e.name} value={e.name}>{e.name}</option>)}
+          </select>
+        </label>
+        <fieldset className="w-full sm:w-auto">
+          <legend className={label}>Date range</legend>
+          <div className="mt-1.5 flex gap-1 rounded-full bg-ink/[0.07] p-1">
+            {PRESETS.map((p) => (
+              <button key={p.id} type="button" aria-pressed={preset === p.id} aria-label={p.name.startsWith(p.label) ? p.name : `${p.label}, ${p.name.toLowerCase()}`}
+                onClick={() => setPreset(p.id)}
+                className="flex-1 rounded-full px-2 py-1.5 text-sm font-medium text-steel sm:flex-none sm:px-3 transition-colors hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {preset === 'custom' && (
+          <div className="flex flex-wrap gap-3">
+            <label className={label}>From
+              <input type="date" value={custom.from} min={earliest} max={custom.to} required
+                onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} className={`${field} num`} />
+            </label>
+            <label className={label}>To
+              <input type="date" value={custom.to} min={custom.from} max={today} required
+                onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} className={`${field} num`} />
+            </label>
+          </div>
+        )}
+      </div>
+
+      {points.length === 0
+        ? <p className="mt-8 rounded-xl bg-chalk px-4 py-10 text-center text-steel">No {exercise.name} logged in {preset === 'custom' ? `the range ${rangeName}` : `the ${rangeName}`}. Try a longer range.</p>
+        : <Chart key={`${exercise.name} ${from} ${to}`} name={exercise.name} points={points} />}
+    </div>
+  )
+}
+
+function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
+  const id = useId()
+  const [hover, setHover] = useState<number | null>(null)
+  const [box, width] = useWidth(640)
   const values = points.map((p) => p.topKg)
   const first = points[0]
   const latest = points[points.length - 1]
@@ -65,22 +125,15 @@ export function ExerciseProgressChart({ exercises }: { exercises: ExerciseProgre
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <label className={`${label} w-full sm:w-64`}>Exercise
-          <select value={exercise.name} onChange={(e) => { setSelected(e.target.value); setHover(null) }} className={field}>
-            {exercises.map((e) => <option key={e.name} value={e.name}>{e.name}</option>)}
-          </select>
-        </label>
-        <dl className="grid w-full grid-cols-3 gap-4 sm:w-auto sm:gap-8">
-          {stats.map((s) => (
-            <div key={s.label}>
-              <dt className="text-xs text-steel">{s.label}</dt>
-              <dd className="num text-lg font-semibold whitespace-nowrap font-stretch-112% sm:text-2xl">{s.value}</dd>
-              <dd className="text-xs text-steel">{s.note}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <dl className="mt-8 grid grid-cols-3 gap-4 sm:max-w-xl sm:gap-8">
+        {stats.map((s) => (
+          <div key={s.label}>
+            <dt className="text-xs text-steel">{s.label}</dt>
+            <dd className="num text-lg font-semibold whitespace-nowrap font-stretch-112% sm:text-2xl">{s.value}</dd>
+            <dd className="text-xs text-steel">{s.note}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div ref={box} className="relative mt-6">
         <svg data-chart="exercise" className="num block w-full touch-pan-y text-ink" width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`}
@@ -111,7 +164,7 @@ export function ExerciseProgressChart({ exercises }: { exercises: ExerciseProgre
           </div>
         )}
         <p id={`${id}-summary`} className="sr-only">
-          {exercise.name}: heaviest weekly set {change >= 0 ? 'rose' : 'fell'} from {num(first.topKg)} kg on {formatDate(first.date)} to {num(latest.topKg)} kg on {formatDate(latest.date)}. Best {num(best.topKg)} kg.
+          {name}: heaviest weekly set {change >= 0 ? 'rose' : 'fell'} from {num(first.topKg)} kg on {formatDate(first.date)} to {num(latest.topKg)} kg on {formatDate(latest.date)}. Best {num(best.topKg)} kg.
         </p>
       </div>
 
@@ -119,7 +172,7 @@ export function ExerciseProgressChart({ exercises }: { exercises: ExerciseProgre
           sr-only goes on a wrapper: a table ignores a height smaller than its rows, so on the table itself it would stretch the page. */}
       <div className="sr-only">
         <table>
-          <caption>{exercise.name}: heaviest set each week</caption>
+          <caption>{name}: heaviest set each week</caption>
           <thead><tr><th scope="col">Date</th><th scope="col">Weight (kg)</th><th scope="col">Reps</th></tr></thead>
           <tbody>{points.map((p) => <tr key={p.date}><th scope="row">{formatDate(p.date)}</th><td>{num(p.topKg)}</td><td>{p.reps}</td></tr>)}</tbody>
         </table>

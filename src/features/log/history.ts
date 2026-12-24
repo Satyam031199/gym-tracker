@@ -22,7 +22,7 @@ export function activityLevel(sets: number): 0 | 1 | 2 | 3 | 4 {
 export function activityWeeks(today: string, sets: LoggedSet[], weekCount = ACTIVITY_WEEKS): ActivityDay[][] {
   const perDay = new Map<string, number>()
   for (const s of sets) perDay.set(s.date, (perDay.get(s.date) ?? 0) + 1)
-  const start = toTime(mondayOf(today)) - (weekCount - 1) * 7 * DAY
+  const start = toTime(activityStart(today, weekCount))
   return Array.from({ length: weekCount }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => {
       const date = toIso(start + (week * 7 + day) * DAY)
@@ -60,4 +60,26 @@ export function exerciseProgress(sets: LoggedSet[]): ExerciseProgress[] {
   return [...byKey.values()]
     .map(({ name, weeks }) => ({ name, points: [...weeks.values()].sort((a, b) => a.date.localeCompare(b.date)) }))
     .sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name))
+}
+
+/** The first day shown in the activity calendar, a Monday about a year before `today`. */
+export const activityStart = (today: string, weekCount = ACTIVITY_WEEKS) => toIso(toTime(mondayOf(today)) - (weekCount - 1) * 7 * DAY)
+
+/** Points from `from` to `to`, both included. Either end may be left open. */
+export const pointsBetween = (points: ProgressPoint[], from?: string, to?: string) =>
+  points.filter((p) => (!from || p.date >= from) && (!to || p.date <= to))
+
+export type DayExercise = { name: string; sets: { weightKg: number; reps: number }[] }
+
+/** A day's sets grouped by exercise, in the order they were logged. Names match as in exerciseProgress. */
+export function dayDetail(sets: LoggedSet[], date: string): DayExercise[] {
+  const byKey = new Map<string, DayExercise>()
+  for (const s of sets) {
+    if (s.date !== date) continue
+    const name = s.exercise.trim().replace(/\s+/g, ' ')
+    const entry = byKey.get(name.toLowerCase()) ?? { name, sets: [] }
+    entry.sets.push({ weightKg: s.weightKg, reps: s.reps })
+    byKey.set(name.toLowerCase(), entry)
+  }
+  return [...byKey.values()]
 }

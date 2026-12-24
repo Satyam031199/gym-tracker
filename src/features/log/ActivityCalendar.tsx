@@ -1,5 +1,8 @@
-import { formatDate, formatMonth, formatWeekday } from '../../lib/dates'
-import { activityLevel, activityWeeks, LEVEL_STARTS, type LoggedSet } from './history'
+'use client'
+
+import { useMemo, useRef, useState } from 'react'
+import { DAY, formatDate, formatMonth, formatWeekday, toIso, toTime } from '../../lib/dates'
+import { activityLevel, activityWeeks, dayDetail, LEVEL_STARTS, type LoggedSet } from './history'
 
 // One hue, light to dark (light to bright in dark mode): more sets, stronger ink.
 const SHADES = ['bg-ink/10', 'bg-ink/30', 'bg-ink/55', 'bg-ink/80', 'bg-ink'] as const
@@ -8,16 +11,27 @@ const key = 'size-[11px] rounded-[3px]'
 const DAY_LETTERS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 
 const setsText = (n: number) => (n === 0 ? 'no sets' : n === 1 ? '1 set' : `${n} sets`)
+const dayName = (date: string) => `${formatWeekday(date)} ${formatDate(date)}`
+const kg = (v: number) => v.toLocaleString('en-GB')
 
 const levelText = [
   'Rest day',
   ...LEVEL_STARTS.map((start, i) => (LEVEL_STARTS[i + 1] ? `${start} to ${LEVEL_STARTS[i + 1] - 1} sets` : `${start} or more sets`)),
 ]
 
+// Columns are weeks, so left and right move a week and up and down move a day.
+const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }
+
 export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedSet[] }) {
-  const grid = activityWeeks(today, sets)
+  const grid = useMemo(() => activityWeeks(today, sets), [today, sets])
   const shown = grid.flat().filter((d) => !d.future)
-  const days = shown.filter((d) => d.sets > 0).length
+  const first = shown[0].date
+  const days = shown.filter((d) => d.sets > 0)
+  const [selected, setSelected] = useState(days.at(-1)?.date ?? today)
+  const buttons = useRef(new Map<string, HTMLButtonElement>())
+  const detail = dayDetail(sets, selected)
+  const count = detail.reduce((n, e) => n + e.sets.length, 0)
+
   // A month name sits over the first week that starts in that month, if the previous name is far enough away.
   let lastLabel = -4
   const months = grid.map((week, i) => {
@@ -27,21 +41,38 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
     return formatMonth(week[0].date)
   })
 
+  function onKeyDown(e: React.KeyboardEvent) {
+    const step = STEPS[e.key]
+    if (!step) return
+    e.preventDefault()
+    const next = toIso(toTime(selected) + step * DAY)
+    if (next < first || next > today) return
+    setSelected(next)
+    buttons.current.get(next)?.focus()
+  }
+
   return (
     <div>
       {/* Cells grow to fill the card but never shrink below 11px; past that the grid scrolls.
-          dir="rtl" starts the scroll at the right, so a narrow screen shows the latest weeks first. */}
+          dir="rtl" starts the scroll at the right, so a narrow screen shows the latest weeks first.
+          pr-1 leaves room for the selected day's ring and focus outline, which the scroll box would otherwise clip. */}
       <div dir="rtl" className="overflow-x-auto pb-2">
-        <div dir="ltr" role="img" aria-label={`Activity calendar: ${days} training ${days === 1 ? 'day' : 'days'} from ${formatDate(shown[0].date)} to ${formatDate(today)}`}
-          className="grid min-w-max grid-flow-col grid-cols-[auto_repeat(53,minmax(11px,1fr))] grid-rows-[14px_repeat(7,auto)] gap-[3px] text-[10px] leading-none text-steel">
+        <div dir="ltr" role="group" onKeyDown={onKeyDown}
+          aria-label={`Activity calendar: ${days.length} training ${days.length === 1 ? 'day' : 'days'} from ${formatDate(first)} to ${formatDate(today)}. Use the arrow keys to move between days.`}
+          className="grid min-w-max grid-flow-col pr-1 grid-cols-[auto_repeat(53,minmax(11px,1fr))] grid-rows-[14px_repeat(7,auto)] gap-[3px] text-[10px] leading-none text-steel">
           <span />
           {DAY_LETTERS.map((d, i) => <span key={i} aria-hidden className="self-center pr-1">{d}</span>)}
           {grid.map((week, i) => [
             <span key={`m${week[0].date}`} aria-hidden className="w-0 whitespace-nowrap">{months[i]}</span>,
             ...week.map((d) => d.future
               ? <span key={d.date} className={cell} />
-              : <span key={d.date} data-level={activityLevel(d.sets)} title={`${formatWeekday(d.date)} ${formatDate(d.date)}: ${setsText(d.sets)}`}
-                className={`${cell} ${SHADES[activityLevel(d.sets)]}`} />),
+              : <button key={d.date} type="button" data-level={activityLevel(d.sets)}
+                ref={(el) => { if (el) buttons.current.set(d.date, el); else buttons.current.delete(d.date) }}
+                // Only the selected day is in the tab order; the arrow keys reach the rest.
+                tabIndex={d.date === selected ? 0 : -1} aria-pressed={d.date === selected}
+                aria-label={`${dayName(d.date)}: ${setsText(d.sets)}`} title={`${dayName(d.date)}: ${setsText(d.sets)}`}
+                onClick={() => setSelected(d.date)}
+                className={`${cell} ${SHADES[activityLevel(d.sets)]} cursor-pointer outline-offset-1 hover:ring-1 hover:ring-ink/50 focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-plate`} />),
           ])}
         </div>
       </div>
@@ -49,6 +80,31 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
         <span>Fewer sets</span>
         {SHADES.map((shade, i) => <span key={shade} title={levelText[i]} className={`${key} ${shade}`} />)}
         <span>More</span>
+      </div>
+
+      <div data-day-detail className="mt-5 border-t border-ink/10 pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[15px] font-semibold">{dayName(selected)}</h3>
+          <p aria-live="polite" className="text-sm text-steel">
+            {count === 0 ? 'Rest day' : `${setsText(count)} · ${detail.length} ${detail.length === 1 ? 'exercise' : 'exercises'}`}
+          </p>
+        </div>
+        {count === 0 ? <p className="mt-2 text-sm text-steel">Nothing logged on this day. Pick a shaded square to see a training day.</p> : (
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {detail.map((exercise) => (
+              <li key={exercise.name} className="rounded-xl bg-chalk p-4">
+                <p className="font-semibold">{exercise.name}</p>
+                <ol className="num mt-2 flex flex-wrap gap-1.5 text-sm">
+                  {exercise.sets.map((s, i) => (
+                    <li key={i} className="rounded-full bg-ink/[0.07] px-2.5 py-1">
+                      <span className="sr-only">Set {i + 1}: </span>{kg(s.weightKg)} kg × {s.reps}
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )

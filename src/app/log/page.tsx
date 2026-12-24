@@ -9,7 +9,7 @@ import { londonToday } from '../../lib/dates'
 import { streakStats } from '../../sections/progress/calendar'
 import { ActivityCalendar } from '../../features/log/ActivityCalendar'
 import { ExerciseProgressChart } from '../../features/log/ExerciseProgressChart'
-import { exerciseProgress, trainedDays } from '../../features/log/history'
+import { activityStart, exerciseProgress, trainedDays } from '../../features/log/history'
 import { LogSetDialog } from '../../features/log/LogSetDialog'
 import { SignOutButton } from '../../features/log/SignOutButton'
 import { removeSet } from './actions'
@@ -29,15 +29,17 @@ export default async function LogPage() {
   const [recent, history] = await Promise.all([listSets(session.user.id), listHistory(session.user.id)])
   const sets = await Promise.all(recent.map(async (s) => ({ ...s, url: s.photoKey ? await photoUrl(s.photoKey) : null })))
 
-  // Until someone logs a set in the last year, the dashboard shows a labelled sample so they can see what it will do.
+  // Until someone logs a set, the dashboard shows a labelled sample so they can see what it will do.
   const sample = history.length === 0
   const log = sample ? sampleLog : history
   const today = sample ? sampleToday : londonToday()
-  const days = trainedDays(log)
+  // The totals and the activity calendar cover the calendar's year; the progress chart can reach back further.
+  const year = log.filter((s) => s.date >= activityStart(today))
+  const days = trainedDays(year)
   const exercises = exerciseProgress(log)
   const stats = [
     { label: 'Training days', value: days.length },
-    { label: 'Sets logged', value: log.length },
+    { label: 'Sets logged', value: year.length },
     { label: 'Longest run of weeks with 3 or more sessions', value: streakStats(days).longestWeeklyRun },
   ]
 
@@ -72,14 +74,14 @@ export default async function LogPage() {
 
         <section className={`${card} mt-4`} aria-labelledby="activity">
           <h2 id="activity" className={heading}>Activity</h2>
-          <p className={caption}>Every square is a day. The darker it is, the more sets you logged.</p>
-          <ActivityCalendar today={today} sets={log} />
+          <p className={caption}>Every square is a day. The darker it is, the more sets you logged. Pick a day to see what you did.</p>
+          <ActivityCalendar key={sample ? 'sample' : 'mine'} today={today} sets={year} />
         </section>
 
         <section className={`${card} mt-4`} aria-labelledby="progress">
           <h2 id="progress" className={heading}>Progress</h2>
           <p className={caption}>Your heaviest set each week you trained it, in kg</p>
-          <ExerciseProgressChart key={sample ? 'sample' : 'mine'} exercises={exercises} />
+          <ExerciseProgressChart key={sample ? 'sample' : 'mine'} exercises={exercises} today={today} />
         </section>
 
         <section className={`${card} mt-4`} aria-labelledby="recent">

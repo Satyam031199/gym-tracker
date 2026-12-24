@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sampleLog, sampleToday, trainingDays, weeks } from '../src/data/sample'
-import { activityLevel, activityWeeks, exerciseProgress, trainedDays, type LoggedSet } from '../src/features/log/history'
-import { londonToday, mondayOf } from '../src/lib/dates'
+import { activityLevel, activityStart, activityWeeks, dayDetail, exerciseProgress, pointsBetween, trainedDays, type LoggedSet } from '../src/features/log/history'
+import { londonToday, mondayOf, shiftMonths } from '../src/lib/dates'
 
 const DAY = 86_400_000
 const set = (date: string, exercise: string, weightKg: number, reps = 5): LoggedSet => ({ date, exercise, weightKg, reps })
@@ -83,5 +83,49 @@ describe('sampleLog', () => {
     expect(exerciseProgress(sampleLog).map((e) => e.name).sort()).toEqual(['Back squat', 'Bench press', 'Deadlift', 'Overhead press'])
     const gaps = days.slice(1).map((d, i) => (Date.parse(d) - Date.parse(days[i])) / DAY)
     expect(Math.max(...gaps)).toBeGreaterThanOrEqual(14)
+  })
+})
+
+describe('shiftMonths', () => {
+  it('moves by whole months, across years', () => {
+    expect(shiftMonths('2026-12-24', -1)).toBe('2026-11-24')
+    expect(shiftMonths('2026-12-24', -12)).toBe('2025-12-24')
+    expect(shiftMonths('2026-01-15', -3)).toBe('2025-10-15')
+  })
+  it('uses the last day of a shorter month', () => {
+    expect(shiftMonths('2026-03-31', -1)).toBe('2026-02-28')
+    expect(shiftMonths('2028-03-31', -1)).toBe('2028-02-29')
+    expect(shiftMonths('2026-05-31', -6)).toBe('2025-11-30')
+  })
+})
+
+it('starts the activity calendar on the Monday 52 weeks before this week', () => {
+  expect(activityStart('2026-12-24')).toBe('2025-12-22')
+  expect(activityStart('2026-12-24')).toBe(activityWeeks('2026-12-24', []).flat()[0].date)
+})
+
+it('keeps the points in a range, both ends included, either end open', () => {
+  const points = ['2026-01-05', '2026-02-02', '2026-03-02'].map((date) => ({ date, topKg: 100, reps: 1 }))
+  expect(pointsBetween(points, '2026-02-02', '2026-03-02').map((p) => p.date)).toEqual(['2026-02-02', '2026-03-02'])
+  expect(pointsBetween(points, '2026-02-03').map((p) => p.date)).toEqual(['2026-03-02'])
+  expect(pointsBetween(points, undefined, '2026-01-05').map((p) => p.date)).toEqual(['2026-01-05'])
+  expect(pointsBetween(points)).toHaveLength(3)
+})
+
+describe('dayDetail', () => {
+  const sets = [
+    set('2026-12-17', 'Deadlift', 180, 1),
+    set('2026-12-17', 'Bench press', 100, 3),
+    set('2026-12-17', 'deadlift ', 152.5, 5),
+    set('2026-12-18', 'Deadlift', 200, 1),
+  ]
+  it('groups a day\'s sets by exercise, in the order logged', () => {
+    expect(dayDetail(sets, '2026-12-17')).toEqual([
+      { name: 'Deadlift', sets: [{ weightKg: 180, reps: 1 }, { weightKg: 152.5, reps: 5 }] },
+      { name: 'Bench press', sets: [{ weightKg: 100, reps: 3 }] },
+    ])
+  })
+  it('is empty on a rest day', () => {
+    expect(dayDetail(sets, '2026-12-16')).toEqual([])
   })
 })
