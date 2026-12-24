@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --color-ink: #14171a;
+  --color-steel: #4a5157;
+  --color-studio: #d5dade;
+  --color-chalk: #f6f8f9;
+  --color-plate: #d0202e;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+}
+
+/* Dark mode flips the same tokens: ink is always text, chalk is always text on ink. */
+:root { color-scheme: light; --glow: #f7f9fa; --glow-edge: #e6eaed; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #f4f6f7;
+  --color-steel: #bcc4ca;
+  --color-studio: #1e2226;
+  --color-chalk: #14171a;
+  --color-plate: #e5383f;
+  --glow: #7b858d;
+  --glow-edge: #444b52;
+}
+
+/* Must match the camera: landscape puts the athlete on the right, portrait puts him above the text. */
+@custom-variant wide (@media (min-aspect-ratio: 1/1));
+@custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 500px));
+
+html { background: var(--color-studio); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: var(--font-sans); overflow-x: clip; }
+.display { font-stretch: 118%; font-weight: 640; letter-spacing: -0.035em; line-height: 0.95; text-wrap: balance; }
+.studio { background: radial-gradient(ellipse 62% 75% at 68% 40%, var(--glow) 0%, var(--glow-edge) 48%, transparent 100%), var(--color-studio); }
+@media (max-aspect-ratio: 1/1) { .studio { background: radial-gradient(ellipse 100% 55% at 50% 32%, var(--glow) 0%, var(--glow-edge) 50%, transparent 100%), var(--color-studio); } }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 4px; }

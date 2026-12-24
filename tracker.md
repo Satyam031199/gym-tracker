@@ -1,0 +1,81 @@
+# Project tracker
+
+Scroll-driven deadlift landing page. Last updated: 24 December 2026.
+
+**Status:** Part 1 (hero) is built and awaiting approval. Part 2 (remaining sections) has not started.
+
+Brief: [project.md](project.md) · Design: [design document](docs/superpowers/specs/2026-12-24-deadlift-landing-design.md)
+
+## Part 1: Hero
+
+### Setup
+- [x] Architecture and 3D asset plan agreed
+- [x] Moved from Vite to Next.js, with the hero unchanged
+- [x] Local git repository
+- [ ] First commit
+- [ ] Linter
+
+### 3D athlete and barbell
+- [x] Free, MIT-licensed rigged athlete sourced (Microsoft Rocketbox)
+- [x] Added muscle, smoother body and charcoal kit
+- [x] 180 kg barbell
+- [x] Deadlift animation, with feet planted and hands fixed to the bar
+- [x] Compressed model with licence notice (1.96 MB)
+
+### Scroll and scene
+- [x] Pinned hero, scrubbed by scroll in both directions
+- [x] Movement starts on the first scroll
+- [x] Studio lighting, shadows and camera movement
+- [x] Desktop and mobile layouts
+- [x] Headline and call-to-action buttons
+- [x] Light studio look, replacing the dark one ([design](docs/superpowers/specs/2026-12-24-light-studio-hero-design.md))
+- [x] Dark mode switch in the header (light by default, choice remembered)
+- [x] Text changes through the lift, ending on "180 kg. One rep. Logged."
+- [x] Lazy loading and loading bar
+- [x] Still image if WebGL or the model fails
+- [x] Reduced-motion version
+
+### Design review fixes (24 December 2026)
+Fix before approving the hero:
+- [x] Phone on its side (844×390): bar, feet and main button are cut off for the whole lift
+- [x] iPad on its side (1024×768): headline and intro text overlap the left plate
+- [x] Browser tests for both of those screen sizes
+
+Improvements:
+- [x] Set the headline line breaks deliberately (four lines on wide screens, two on phones)
+- [ ] Reduced motion: screen reader label should not say "as you scroll"
+
+### Checks
+- [x] Lift tests: 7 passed
+- [x] Browser tests: 27 passed, 1 skipped (mouse wheel test, not relevant on mobile)
+- [x] Type check and production build
+- [x] 60 fps on a laptop with Intel UHD graphics (re-measured with the light studio)
+- [ ] Test on a real phone
+- [ ] **Hero approved**
+
+## Part 2: Remaining sections
+
+Starts once the hero is approved.
+
+- [ ] Workout Tracking: log sets, reps and weights
+- [ ] Progress Analytics: strength, volume and personal records
+- [ ] Exercise Library: search and filter exercises
+- [ ] Personal Progress: consistency and improvements
+- [ ] Final call to action
+- [ ] Sample data, clearly labelled as sample
+- [ ] Tests and responsive checks for the new sections
+
+## Part 3: Accounts and the working tracker
+
+Next.js, with Neon for the database and sign-in. Anyone can sign up, and each person's log is private. Needs its own design before any building.
+
+- [ ] Design agreed
+- [ ] Neon database and sign-in
+- [ ] Delete the blank test page (`src/app/blank`) once there is a second real page
+
+## Before launch
+
+- [ ] Product name (currently the placeholder "Gym Tracker")
+- [ ] Destination for the "Start tracking" buttons (currently a placeholder)
+- [ ] Athlete licence confirmed for commercial use by someone competent
+- [ ] Hosting chosen and site deployed

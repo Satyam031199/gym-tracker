@@ -1,0 +1,13 @@
+node_modules
+dist
+assets-src
+test-results
+playwright-report
+.review
+*.log
+playwright/.cache
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
