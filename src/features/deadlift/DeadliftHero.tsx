@@ -21,7 +21,7 @@ function countRender() {
 const COPY = 'absolute inset-x-6 bottom-[max(4.5rem,9svh)] z-10 wide:right-auto wide:left-12 wide:w-[34vw] short:bottom-10'
 const HEADLINE = 'display text-[clamp(2.2rem,9.6vw,4.5rem)] wide:text-[clamp(2rem,5.6vw,6.5rem)]'
 const BODY = 'mt-5 text-balance max-w-[25rem] text-[15px] leading-relaxed text-steel lg:text-lg short:mt-3 short:text-sm'
-const BUTTON = 'mt-7 inline-flex rounded-full bg-ink px-6 py-3.5 text-[15px] font-semibold text-chalk transition-colors hover:bg-ink/85 short:mt-4 short:py-2.5 short:text-sm'
+const BUTTON = 'mt-7 inline-flex rounded-full bg-cta px-6 py-3.5 text-[15px] font-semibold text-white transition hover:brightness-90 short:mt-4 short:py-2.5 short:text-sm'
 
 export function DeadliftHero() {
   const section = useRef<HTMLElement>(null)
@@ -55,7 +55,7 @@ export function DeadliftHero() {
         <a href="#" className="text-[15px] font-semibold tracking-tight font-stretch-112%">{site.name}</a>
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <a href={site.ctaHref} className="rounded-full border border-ink/30 px-4 py-2 text-sm font-medium transition-colors hover:border-ink">Start tracking</a>
+          <a href={site.ctaHref} className="rounded-full bg-cta px-4 py-2 text-sm font-semibold text-white transition hover:brightness-90">Start tracking</a>
         </div>
       </header>
 

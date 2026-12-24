@@ -7,6 +7,8 @@
   --color-studio: #d5dade;
   --color-chalk: #f6f8f9;
   --color-plate: #d0202e;
+  /* Call-to-action buttons. The same red in both modes, so white text stays readable on it. */
+  --color-cta: #d0202e;
   --font-sans: "Archivo Variable", system-ui, sans-serif;
 }
 
