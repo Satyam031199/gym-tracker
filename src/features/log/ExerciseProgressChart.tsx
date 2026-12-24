@@ -7,7 +7,8 @@ import { pointsBetween, type ExerciseProgress, type ProgressPoint } from './hist
 import { field, label } from './ui'
 
 // Data in ink, the best set in plate, grid in faint ink, as on the landing page charts.
-const HEIGHT = 260
+// DEFAULT_HEIGHT is the chart's height when stacked. Beside the activity calendar (2xl) it fills whatever the card has left.
+const DEFAULT_HEIGHT = 260
 const PLOT = { left: 48, right: 16, top: 28, bottom: 32 }
 const TEXT = 12
 const MAX_DOTS = 40
@@ -24,18 +25,21 @@ const PRESETS = [
 ] as const
 type Preset = (typeof PRESETS)[number]['id']
 
-/** Tracks an element's width so the chart can draw at its real size, keeping text a fixed size. */
-function useWidth(fallback: number) {
+/** Tracks an element's size so the chart can draw at its real size, keeping text a fixed size. */
+function useSize(fallback: { width: number; height: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(fallback)
+  const [size, setSize] = useState(fallback)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))))
+    const observer = new ResizeObserver(([entry]) => setSize({
+      width: Math.max(240, Math.round(entry.contentRect.width)),
+      height: Math.max(120, Math.round(entry.contentRect.height)),
+    }))
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return [ref, width] as const
+  return [ref, size] as const
 }
 
 /** The exercise picker and date range, then the chart for that slice. `today` anchors the preset ranges. */
@@ -53,7 +57,7 @@ export function ExerciseProgressChart({ exercises, today }: { exercises: Exercis
   const rangeName = preset === 'custom' ? `${formatDate(custom.from)} to ${formatDate(custom.to)}` : PRESETS.find((p) => p.id === preset)!.name.toLowerCase()
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <label className={`${label} w-full sm:w-64`}>Exercise
           <select value={exercise.name} onChange={(e) => setSelected(e.target.value)} className={field}>
@@ -66,7 +70,7 @@ export function ExerciseProgressChart({ exercises, today }: { exercises: Exercis
             {PRESETS.map((p) => (
               <button key={p.id} type="button" aria-pressed={preset === p.id} aria-label={p.name.startsWith(p.label) ? p.name : `${p.label}, ${p.name.toLowerCase()}`}
                 onClick={() => setPreset(p.id)}
-                className="flex-1 rounded-full px-2 py-1.5 text-sm font-medium text-steel sm:flex-none sm:px-3 transition-colors hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
+                className="flex-1 rounded-full px-1 py-1.5 text-[13px] font-medium text-steel sm:flex-none sm:px-3 sm:text-sm transition-colors hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
                 {p.label}
               </button>
             ))}
@@ -96,7 +100,7 @@ export function ExerciseProgressChart({ exercises, today }: { exercises: Exercis
 function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
   const id = useId()
   const [hover, setHover] = useState<number | null>(null)
-  const [box, width] = useWidth(640)
+  const [box, { width, height }] = useSize({ width: 640, height: DEFAULT_HEIGHT })
   const values = points.map((p) => p.topKg)
   const first = points[0]
   const latest = points[points.length - 1]
@@ -106,7 +110,7 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
 
   const ticks = niceTicks(Math.min(...values), Math.max(...values), 4)
   const x = linearScale([toTime(first.date), toTime(latest.date)], [PLOT.left + 8, width - PLOT.right - 8])
-  const y = linearScale([ticks[0], ticks[ticks.length - 1]], [HEIGHT - PLOT.bottom, PLOT.top])
+  const y = linearScale([ticks[0], ticks[ticks.length - 1]], [height - PLOT.bottom, PLOT.top])
   const at = (i: number) => ({ cx: x(toTime(points[i].date)), cy: y(points[i].topKg) })
 
   function onMove(e: React.PointerEvent<SVGSVGElement>) {
@@ -124,7 +128,7 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
   const shown = hover === null ? null : { point: points[hover], ...at(hover) }
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <dl className="mt-8 grid grid-cols-3 gap-4 sm:max-w-xl sm:gap-8">
         {stats.map((s) => (
           <div key={s.label}>
@@ -135,8 +139,9 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
         ))}
       </dl>
 
-      <div ref={box} className="relative mt-6">
-        <svg data-chart="exercise" className="num block w-full touch-pan-y text-ink" width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`}
+      {/* The SVG is absolute so it never sets the box's height: the box takes it from the layout and the SVG follows. */}
+      <div ref={box} className="relative mt-6 h-[260px] 2xl:h-auto 2xl:min-h-36 2xl:flex-1">
+        <svg data-chart="exercise" className="num absolute inset-0 block w-full touch-pan-y text-ink" width={width} height={height} viewBox={`0 0 ${width} ${height}`}
           role="img" aria-labelledby={`${id}-summary`} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
           {ticks.map((tick) => (
             <g key={tick}>
@@ -149,10 +154,10 @@ function Chart({ name, points }: { name: string; points: ProgressPoint[] }) {
           <circle {...at(bestIndex)} r={6} fill="var(--color-plate)" stroke="var(--color-chalk)" strokeWidth={2} />
           <text x={at(bestIndex).cx} y={at(bestIndex).cy - 12} textAnchor={at(bestIndex).cx > width - 70 ? 'end' : at(bestIndex).cx < PLOT.left + 70 ? 'start' : 'middle'}
             fontSize={13} fontWeight={700} fill="currentColor">Best {num(best.topKg)} kg</text>
-          <text x={PLOT.left + 8} y={HEIGHT - 10} fontSize={TEXT} fill="var(--color-steel)">{formatDate(first.date)}</text>
-          {points.length > 1 && <text x={width - PLOT.right - 8} y={HEIGHT - 10} textAnchor="end" fontSize={TEXT} fill="var(--color-steel)">{formatDate(latest.date)}</text>}
+          <text x={PLOT.left + 8} y={height - 10} fontSize={TEXT} fill="var(--color-steel)">{formatDate(first.date)}</text>
+          {points.length > 1 && <text x={width - PLOT.right - 8} y={height - 10} textAnchor="end" fontSize={TEXT} fill="var(--color-steel)">{formatDate(latest.date)}</text>}
           {shown && <>
-            <line x1={shown.cx} x2={shown.cx} y1={PLOT.top} y2={HEIGHT - PLOT.bottom} stroke="currentColor" strokeOpacity={0.3} />
+            <line x1={shown.cx} x2={shown.cx} y1={PLOT.top} y2={height - PLOT.bottom} stroke="currentColor" strokeOpacity={0.3} />
             <circle cx={shown.cx} cy={shown.cy} r={6} fill="currentColor" stroke="var(--color-chalk)" strokeWidth={2} />
           </>}
         </svg>

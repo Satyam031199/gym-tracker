@@ -53,7 +53,9 @@ export default async function LogPage() {
         </div>
       </header>
 
-      <div className="mx-auto mt-10 max-w-5xl">
+      {/* On very wide screens the page widens so Activity and Progress can sit side by side;
+          the calendar gets the larger share because it needs about 770px before it scrolls. */}
+      <div className="mx-auto mt-10 max-w-5xl 2xl:max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="display text-5xl">Your log</h1>
@@ -72,17 +74,19 @@ export default async function LogPage() {
           ))}
         </dl>
 
-        <section className={`${card} mt-4`} aria-labelledby="activity">
-          <h2 id="activity" className={heading}>Activity</h2>
-          <p className={caption}>Every square is a day. The darker it is, the more sets you logged. Pick a day to see what you did.</p>
-          <ActivityCalendar key={sample ? 'sample' : 'mine'} today={today} sets={year} />
-        </section>
+        <div className="mt-4 grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <section className={card} aria-labelledby="activity">
+            <h2 id="activity" className={heading}>Activity</h2>
+            <p className={caption}>Every square is a day. The darker it is, the more sets you logged. Pick a day to see what you did.</p>
+            <ActivityCalendar key={sample ? 'sample' : 'mine'} today={today} sets={year} />
+          </section>
 
-        <section className={`${card} mt-4`} aria-labelledby="progress">
-          <h2 id="progress" className={heading}>Progress</h2>
-          <p className={caption}>Your heaviest set each week you trained it, in kg</p>
-          <ExerciseProgressChart key={sample ? 'sample' : 'mine'} exercises={exercises} today={today} />
-        </section>
+          <section className={`${card} flex flex-col`} aria-labelledby="progress">
+            <h2 id="progress" className={heading}>Progress</h2>
+            <p className={caption}>Your heaviest set each week you trained it, in kg</p>
+            <ExerciseProgressChart key={sample ? 'sample' : 'mine'} exercises={exercises} today={today} />
+          </section>
+        </div>
 
         <section className={`${card} mt-4`} aria-labelledby="recent">
           <h2 id="recent" className={heading}>Recent sets</h2>

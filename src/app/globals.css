@@ -33,6 +33,10 @@ body { margin: 0; font-family: var(--font-sans); overflow-x: clip; }
 .studio { background: radial-gradient(ellipse 62% 75% at 68% 40%, var(--glow) 0%, var(--glow-edge) 48%, transparent 100%), var(--color-studio); }
 @media (max-aspect-ratio: 1/1) { .studio { background: radial-gradient(ellipse 100% 55% at 50% 32%, var(--glow) 0%, var(--glow-edge) 50%, transparent 100%), var(--color-studio); } }
 .num { font-variant-numeric: tabular-nums; }
+/* Tailwind v4 dropped the pointer cursor on buttons; this puts it back everywhere, except on disabled buttons. */
+@layer base {
+  button:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer; }
+}
 /* Text fields show focus by darkening their border instead (see `field` in features/log/ui.ts). */
 :focus-visible:not(input, textarea, select) { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 4px; }
 
