@@ -33,7 +33,8 @@ body { margin: 0; font-family: var(--font-sans); overflow-x: clip; }
 .studio { background: radial-gradient(ellipse 62% 75% at 68% 40%, var(--glow) 0%, var(--glow-edge) 48%, transparent 100%), var(--color-studio); }
 @media (max-aspect-ratio: 1/1) { .studio { background: radial-gradient(ellipse 100% 55% at 50% 32%, var(--glow) 0%, var(--glow-edge) 50%, transparent 100%), var(--color-studio); } }
 .num { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 4px; }
+/* Text fields show focus by darkening their border instead (see `field` in features/log/ui.ts). */
+:focus-visible:not(input, textarea, select) { outline: 2px solid var(--color-ink); outline-offset: 4px; border-radius: 4px; }
 
 /* Sections rise in as they scroll into view. Without support, or with reduced motion, they are simply there. */
 @media (prefers-reduced-motion: no-preference) {

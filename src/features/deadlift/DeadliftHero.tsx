@@ -42,7 +42,7 @@ export function DeadliftHero() {
   const onLoad = useCallback((f: number) => { if (loadBar.current) loadBar.current.style.transform = `scaleX(${f})` }, [])
 
   return (
-    <section ref={section} data-status={status} className="relative studio h-svh min-h-[320px] overflow-hidden">
+    <section ref={section} data-status={status} className="relative studio h-svh min-h-80 overflow-hidden">
       {status === 'failed' ? <SceneFallback /> : (
         <div className={`absolute inset-0 transition-opacity duration-1000 ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
           <SceneBoundary onError={onError}>
@@ -52,7 +52,7 @@ export function DeadliftHero() {
       )}
 
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5 wide:px-12 lg:py-7 short:py-3">
-        <a href="#" className="text-[15px] font-semibold tracking-tight [font-stretch:112%]">{site.name}</a>
+        <a href="#" className="text-[15px] font-semibold tracking-tight font-stretch-112%">{site.name}</a>
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <a href={site.ctaHref} className="rounded-full border border-ink/30 px-4 py-2 text-sm font-medium transition-colors hover:border-ink">Start tracking</a>

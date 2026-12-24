@@ -52,7 +52,9 @@ test('stays pinned during the lift, then releases without a jump', async ({ page
   expect(Math.abs(await top())).toBeLessThan(1.5)
   const len = await pinLength(page)
   // Step through the release point: the hero must hold still, then move exactly with the scroll.
-  for (let d = -40; d <= 200; d += d < 40 ? 10 : 80) {
+  // The page may end at the release (nothing below the hero), so stop where scrolling stops.
+  const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+  for (let d = -40; d <= 200 && len + d <= max; d += d < 40 ? 10 : 80) {
     await page.evaluate((y) => scrollTo(0, y), len + d)
     await expect.poll(async () => Math.abs((await top()) + Math.max(0, d)), { message: `offset ${d}px from release`, timeout: 2000 }).toBeLessThan(1.5)
   }

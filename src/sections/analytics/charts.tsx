@@ -1,5 +1,5 @@
-import type { PersonalRecord, Week } from '../../data/sample'
-import { formatDay as day, toTime } from '../../lib/dates'
+import type { Week } from '../../data/sample'
+import { formatDay as day } from '../../lib/dates'
 import { linearScale, niceTicks } from './scale'
 
 // Data in ink, personal records in plate, grid in faint ink. Plate is for marks only: small text stays ink or steel.
@@ -78,26 +78,3 @@ export function VolumeChart({ weeks }: { weeks: Week[] }) {
   )
 }
 
-/** Runs down the page, so labels on nearby dates do not collide on narrow screens. */
-export function RecordsTimeline({ records }: { records: PersonalRecord[] }) {
-  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date))
-  const times = sorted.map((r) => toTime(r.date))
-  const height = 320
-  const axis = 72
-  const y = linearScale([times[0], times[times.length - 1]], [16, height - 16])
-  const describe = (r: PersonalRecord) => `${r.exercise} ${r.kg} kg × ${r.reps}`
-
-  return (
-    <svg data-chart="records" className={svg} viewBox={`0 0 ${WIDTH} ${height}`} role="img"
-      aria-label={`Record lifts: ${sorted.map((r) => `${day(r.date)}, ${describe(r)}`).join('; ')}`}>
-      <line x1={axis} x2={axis} y1={16} y2={height - 16} stroke="currentColor" strokeOpacity={0.3} strokeWidth={2} />
-      {sorted.map((r, i) => (
-        <g key={`${r.date}-${r.exercise}`}>
-          <circle cx={axis} cy={y(times[i])} r={6} fill="var(--color-plate)" stroke="var(--color-chalk)" strokeWidth={2} />
-          <text x={axis - 16} y={y(times[i]) + 4} textAnchor="end" fontSize={AXIS_TEXT} fill="var(--color-steel)">{day(r.date)}</text>
-          <text x={axis + 16} y={y(times[i]) + 5} fontSize={16} fontWeight={600} fill="currentColor">{describe(r)}</text>
-        </g>
-      ))}
-    </svg>
-  )
-}
