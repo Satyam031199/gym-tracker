@@ -21,7 +21,7 @@ export default async function LogPage() {
   return (
     <main className="min-h-svh bg-studio px-6 py-6 wide:px-12">
       <header className="flex items-center justify-between">
-        <Link href="/" className="text-[15px] font-semibold tracking-tight [font-stretch:112%]">{site.name}</Link>
+        <Link href="/" className="text-[15px] font-semibold tracking-tight font-stretch-112%">{site.name}</Link>
         <div className="flex items-center gap-3">
           <span className="hidden text-sm text-steel sm:inline">{session.user.email}</span>
           <SignOutButton />

@@ -57,7 +57,7 @@ export function PersonalProgress() {
           {stats.map((stat) => (
             <div key={stat.label} className={`${card} flex flex-col justify-center`}>
               <dt className="text-sm text-steel">{stat.label}</dt>
-              <dd className="mt-1 text-5xl font-semibold [font-stretch:112%]">{stat.value}</dd>
+              <dd className="mt-1 text-5xl font-semibold font-stretch-112%">{stat.value}</dd>
             </div>
           ))}
         </dl>
