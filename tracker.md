@@ -48,8 +48,8 @@ Improvements:
 ### Checks
 - [x] Lift tests: 7 passed
 - [x] All unit tests, including the lift tests and the new sections: 66 passed
-- [x] Browser tests: 51 passed in the full run; the account sign-up test timed out once and passed on rerun; 4 skipped on mobile (mouse wheel and three account tests). The rerun needed a 90-second limit and took 32 seconds
-- [ ] Known flaky test: the desktop account sign-up test occasionally exceeds its 30-second timeout
+- [ ] Browser tests: 51 passed, 4 skipped on mobile (mouse wheel and three account tests), 1 failed. The desktop account sign-up test failed three times in a row (two 30-second timeouts, one sign-in redirect taking over 5 seconds) and passed only with a 90-second limit (32 seconds). It only visits the sign-in and log pages, which Part 2 did not change
+- [ ] Find out why the desktop account sign-up test is slow and fix it. Failed runs may have left test accounts in the Neon development branch
 - [x] Type check and production build
 - [x] 60 fps on a laptop with Intel UHD graphics (re-measured with the light studio)
 - [ ] Test on a real phone
