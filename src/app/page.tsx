@@ -1,5 +1,6 @@
 import { DeadliftHero } from '../features/deadlift/DeadliftHero'
 import { ProgressAnalytics } from '../sections/analytics/ProgressAnalytics'
+import { ExerciseLibrary } from '../sections/library/ExerciseLibrary'
 import { WorkoutTracking } from '../sections/tracking/WorkoutTracking'
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
       <DeadliftHero />
       <WorkoutTracking />
       <ProgressAnalytics />
+      <ExerciseLibrary />
     </main>
   )
 }
