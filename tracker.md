@@ -70,7 +70,10 @@ Starts once the hero is approved.
 Next.js, with Neon for the database and sign-in. Anyone can sign up, and each person's log is private. Needs its own design before any building.
 
 - [ ] Design agreed
-- [ ] Neon database and sign-in
+- [x] Neon database, sign-in and file storage wired up (24 December 2026): sign-up and sign-in, a private set log at `/log`, private photo uploads. A working base, not the agreed design
+- [ ] Custom email sender (SMTP) for sign-in emails before launch: the shared Neon sender is for development only
+- [ ] Delete a person's sets and photos when their account is deleted
+- [ ] Point "Start tracking" at `/log` once the destination is agreed
 - [ ] Delete the blank test page (`src/app/blank`) once there is a second real page
 
 ## Before launch
