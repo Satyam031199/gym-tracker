@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '../../lib/db'
 import { storage } from '../../lib/storage'
 import { isUuid, type ImageType, type SetInput } from './validate'
+import type { LoggedSet } from './history'
 
 /**
  * Data access for logged sets. Every function takes the user id from a verified session,
@@ -47,3 +48,16 @@ export async function deleteSet(userId: string, id: string): Promise<boolean> {
 
 /** A short-lived link to a private photo. Only call it for a set already loaded for the signed-in user. */
 export const photoUrl = (key: string) => storage().url(key, { expiresIn: 600 })
+
+/**
+ * Every set from the last ACTIVITY_WEEKS weeks, for the dashboard, dated by the UK day it was logged on.
+ * 371 days covers the oldest column of the activity grid, whatever day of the week today is.
+ */
+export async function listHistory(userId: string): Promise<LoggedSet[]> {
+  const { rows } = await db().query<{ day: string; exercise: string; weight_kg: string; reps: number }>(
+    `select to_char(logged_at at time zone 'Europe/London', 'YYYY-MM-DD') as day, exercise, weight_kg, reps
+     from workout_set where user_id = $1 and logged_at >= now() - interval '371 days' order by logged_at`,
+    [userId],
+  )
+  return rows.map((r) => ({ date: r.day, exercise: r.exercise, weightKg: Number(r.weight_kg), reps: r.reps }))
+}

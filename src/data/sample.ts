@@ -42,3 +42,68 @@ export const improvements: Improvement[] = [
   { label: 'Pull-ups in one set', before: 6, after: 11, unit: 'reps' },
   { label: 'Sessions in four weeks', before: 11, after: 15, unit: 'sessions' },
 ]
+
+// A sample year of logged sets for the /log dashboard, shown until someone logs their own.
+// It is generated from a fixed seed, so it is the same on every load. The last 12 weeks use the
+// training days and deadlift top sets above, so the landing page and the dashboard agree.
+
+/** The last day of the sample log, a Saturday. */
+export const sampleToday = '2026-12-19'
+
+type SampleSet = { date: string; exercise: string; weightKg: number; reps: number }
+
+/** Each lift's top set at the start of the year, at week 41 (28 Sep) and at the end. */
+const LIFTS = {
+  'Back squat': [100, 120, 140],
+  'Bench press': [72.5, 87.5, 100],
+  'Overhead press': [45, 52.5, 60],
+} as const
+const DEADLIFT_START = 115
+const HOLIDAY_WEEKS = [32, 33] // August
+
+function generateSampleLog(): SampleSet[] {
+  let seed = 20261219
+  const random = () => { // mulberry32
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const pick = <T,>(items: readonly T[]) => items[Math.floor(random() * items.length)]
+  const plates = (kg: number) => Math.round(kg / 2.5) * 2.5
+  const DAY = 86_400_000
+  const iso = (time: number) => new Date(time).toISOString().slice(0, 10)
+  const firstRecent = Date.parse(weeks[0].start)
+  const start = firstRecent - 41 * 7 * DAY // Monday 15 December 2025: 53 weeks to sampleToday
+  const along = (week: number, [first, middle, last]: readonly [number, number, number]) =>
+    plates(week <= 41 ? first + ((middle - first) * week) / 41 : middle + ((last - middle) * (week - 41)) / 11)
+
+  const sets: SampleSet[] = []
+  const log = (date: string, exercise: string, top: number) => {
+    const count = pick([3, 4, 4, 5])
+    sets.push({ date, exercise, weightKg: top, reps: pick([1, 2, 3, 3, 5]) })
+    for (let i = 1; i < count; i++) sets.push({ date, exercise, weightKg: plates(top * 0.85), reps: 5 })
+  }
+
+  for (let week = 0; week < 53; week++) {
+    const monday = start + week * 7 * DAY
+    const days = week >= 41
+      ? trainingDays.filter((d) => Date.parse(d) >= monday && Date.parse(d) < monday + 7 * DAY)
+      : HOLIDAY_WEEKS.includes(week) ? [] : [0, 2, 4, 5].filter(() => random() < 0.78).map((offset) => iso(monday + offset * DAY))
+
+    days.forEach((date, i) => {
+      if (i % 2 === 0) {
+        const deadlift = week >= 41 ? weeks[week - 41].deadliftTopKg : plates(DEADLIFT_START + ((weeks[0].deadliftTopKg - 2.5 - DEADLIFT_START) * week) / 40)
+        // Only the week's first deadlift day reaches the top set; later ones stay lighter.
+        log(date, 'Deadlift', i === 0 ? deadlift : plates(deadlift * 0.9))
+        log(date, 'Overhead press', along(week, LIFTS['Overhead press']))
+      } else {
+        log(date, 'Back squat', along(week, LIFTS['Back squat']))
+        log(date, 'Bench press', along(week, LIFTS['Bench press']))
+      }
+    })
+  }
+  return sets
+}
+
+export const sampleLog: SampleSet[] = generateSampleLog()

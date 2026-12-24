@@ -3,12 +3,22 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { auth } from '../../lib/auth/server'
 import { site } from '../../config/site'
-import { listSets, photoUrl } from '../../features/log/sets'
-import { LogForm } from '../../features/log/LogForm'
+import { listHistory, listSets, photoUrl } from '../../features/log/sets'
+import { sampleLog, sampleToday } from '../../data/sample'
+import { londonToday } from '../../lib/dates'
+import { streakStats } from '../../sections/progress/calendar'
+import { ActivityCalendar } from '../../features/log/ActivityCalendar'
+import { ExerciseProgressChart } from '../../features/log/ExerciseProgressChart'
+import { exerciseProgress, trainedDays } from '../../features/log/history'
+import { LogSetDialog } from '../../features/log/LogSetDialog'
 import { SignOutButton } from '../../features/log/SignOutButton'
 import { removeSet } from './actions'
 
 export const metadata: Metadata = { title: 'Your log' }
+
+const card = 'rounded-2xl bg-chalk/70 p-5 sm:p-6'
+const heading = 'text-lg font-semibold font-stretch-112%'
+const caption = 'mt-1 mb-5 text-sm text-steel'
 
 const when = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })
 
@@ -16,7 +26,20 @@ export default async function LogPage() {
   // The proxy redirects signed-out visitors, but the page checks again: the proxy is not the security boundary.
   const { data: session } = await auth.getSession()
   if (!session?.user) redirect('/auth/sign-in')
-  const sets = await Promise.all((await listSets(session.user.id)).map(async (s) => ({ ...s, url: s.photoKey ? await photoUrl(s.photoKey) : null })))
+  const [recent, history] = await Promise.all([listSets(session.user.id), listHistory(session.user.id)])
+  const sets = await Promise.all(recent.map(async (s) => ({ ...s, url: s.photoKey ? await photoUrl(s.photoKey) : null })))
+
+  // Until someone logs a set in the last year, the dashboard shows a labelled sample so they can see what it will do.
+  const sample = history.length === 0
+  const log = sample ? sampleLog : history
+  const today = sample ? sampleToday : londonToday()
+  const days = trainedDays(log)
+  const exercises = exerciseProgress(log)
+  const stats = [
+    { label: 'Training days', value: days.length },
+    { label: 'Sets logged', value: log.length },
+    { label: 'Longest run of weeks with 3 or more sessions', value: streakStats(days).longestWeeklyRun },
+  ]
 
   return (
     <main className="min-h-svh bg-studio px-6 py-6 wide:px-12">
@@ -28,20 +51,47 @@ export default async function LogPage() {
         </div>
       </header>
 
-      <div className="mx-auto mt-12 max-w-3xl">
-        <h1 className="display text-5xl">Your log</h1>
-        <section className="mt-8 rounded-2xl bg-chalk/70 p-6"><LogForm /></section>
+      <div className="mx-auto mt-10 max-w-5xl">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="display text-5xl">Your log</h1>
+            <p className="mt-3 text-steel">The last 12 months of training.</p>
+          </div>
+          <LogSetDialog exercises={exerciseProgress(history).map((e) => e.name)} />
+        </div>
+        {sample && <p data-sample-label className="mt-4 inline-block rounded-full border border-ink/30 px-3 py-1 text-xs font-medium text-steel">Sample data: log your first set to see your own</p>}
 
-        <section className="mt-10" aria-labelledby="recent">
-          <h2 id="recent" className="text-lg font-semibold">Recent sets</h2>
-          {sets.length === 0 ? <p className="mt-3 text-steel">No sets yet. Log your first one above.</p> : (
-            <ul className="mt-4 divide-y divide-ink/10">
+        <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+          {stats.map((stat) => (
+            <div key={stat.label} className={`${card} flex flex-col justify-between`}>
+              <dt className="text-sm text-steel">{stat.label}</dt>
+              <dd className="num mt-2 text-4xl font-semibold font-stretch-112%">{stat.value.toLocaleString('en-GB')}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <section className={`${card} mt-4`} aria-labelledby="activity">
+          <h2 id="activity" className={heading}>Activity</h2>
+          <p className={caption}>Every square is a day. The darker it is, the more sets you logged.</p>
+          <ActivityCalendar today={today} sets={log} />
+        </section>
+
+        <section className={`${card} mt-4`} aria-labelledby="progress">
+          <h2 id="progress" className={heading}>Progress</h2>
+          <p className={caption}>Your heaviest set each week you trained it, in kg</p>
+          <ExerciseProgressChart key={sample ? 'sample' : 'mine'} exercises={exercises} />
+        </section>
+
+        <section className={`${card} mt-4`} aria-labelledby="recent">
+          <h2 id="recent" className={heading}>Recent sets</h2>
+          {sets.length === 0 ? <p className="mt-3 text-steel">No sets yet. Use Log a set to add your first.</p> : (
+            <ul className="mt-2 divide-y divide-ink/10">
               {sets.map((s) => (
-                <li key={s.id} data-set className="flex items-center gap-4 py-4">
+                <li key={s.id} data-set className="flex items-center gap-4 py-3">
                   {s.url &&
-                    <img src={s.url} alt={`Photo for ${s.exercise}`} width={56} height={56} className="size-14 rounded-lg object-cover" />}
+                    <img src={s.url} alt={`Photo for ${s.exercise}`} width={48} height={48} className="size-12 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{s.exercise}</p>
+                    <p className="truncate font-semibold">{s.exercise}</p>
                     <p className="num text-sm text-steel">{s.weightKg} kg × {s.reps} · {when.format(s.loggedAt)}</p>
                   </div>
                   <form action={removeSet}>

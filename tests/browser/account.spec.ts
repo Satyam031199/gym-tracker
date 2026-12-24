@@ -54,12 +54,17 @@ test('sign up, log a set with a photo, sign out and back in, then delete it', as
   await signUp(page, alice)
   await expect(page.getByText(alice.email)).toBeVisible()
 
-  await page.getByLabel('Exercise').fill('E2E deadlift')
-  await page.getByLabel('Weight (kg)').fill('180')
-  await page.getByLabel('Reps').fill('1')
-  await page.getByLabel(/Photo/).setInputFiles({ name: 'bar.png', mimeType: 'image/png', buffer: png })
-  await page.getByRole('button', { name: 'Log set' }).click()
+  // The form opens in a dialog, which closes once the set is saved.
+  const dialog = page.getByRole('dialog', { name: 'Log a set' })
+  await page.getByRole('button', { name: 'Log a set' }).click()
+  await expect(dialog.getByLabel('Exercise')).toBeFocused()
+  await dialog.getByLabel('Exercise').fill('E2E deadlift')
+  await dialog.getByLabel('Weight (kg)').fill('180')
+  await dialog.getByLabel('Reps').fill('1')
+  await dialog.getByLabel(/Photo/).setInputFiles({ name: 'bar.png', mimeType: 'image/png', buffer: png })
+  await dialog.getByRole('button', { name: 'Log set' }).click()
   await expect(page.getByText('Set logged.')).toBeVisible({ timeout: 20_000 })
+  await expect(dialog).toBeHidden()
   const row = page.locator('[data-set]', { hasText: 'E2E deadlift' })
   await expect(row).toContainText('180 kg × 1')
 
@@ -68,13 +73,16 @@ test('sign up, log a set with a photo, sign out and back in, then delete it', as
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), { timeout: 15_000 }).toBe(1)
   expect(await img.getAttribute('src')).toMatch(/X-Amz-Signature=/)
 
-  // A file that is not an image is refused, whatever it is called.
-  await page.getByLabel('Exercise').fill('Bad photo')
-  await page.getByLabel('Weight (kg)').fill('10')
-  await page.getByLabel('Reps').fill('1')
-  await page.getByLabel(/Photo/).setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('<svg/>') })
-  await page.getByRole('button', { name: 'Log set' }).click()
-  await expect(page.getByText('Photos must be JPEG, PNG or WebP.')).toBeVisible({ timeout: 20_000 })
+  // A file that is not an image is refused, whatever it is called, and the dialog stays open to fix it.
+  await page.getByRole('button', { name: 'Log a set' }).click()
+  await dialog.getByLabel('Exercise').fill('Bad photo')
+  await dialog.getByLabel('Weight (kg)').fill('10')
+  await dialog.getByLabel('Reps').fill('1')
+  await dialog.getByLabel(/Photo/).setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('<svg/>') })
+  await dialog.getByRole('button', { name: 'Log set' }).click()
+  await expect(dialog.getByText('Photos must be JPEG, PNG or WebP.')).toBeVisible({ timeout: 20_000 })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
 
   // The session survives a reload.
   await page.reload()

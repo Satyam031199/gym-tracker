@@ -21,3 +21,27 @@ export function formatDay(date: string): string {
 export function formatWeekday(date: string): string {
   return WEEKDAYS[new Date(date).getUTCDay()]
 }
+
+/** The UTC YYYY-MM-DD date of a time. */
+export const toIso = (time: number) => new Date(time).toISOString().slice(0, 10)
+
+/** The Monday that starts the week of a date, Monday to Sunday. */
+export function mondayOf(date: string): string {
+  const time = toTime(date)
+  return toIso(time - ((new Date(time).getUTCDay() + 6) % 7) * DAY)
+}
+
+/** "Sep" */
+export function formatMonth(date: string): string {
+  return MONTHS[new Date(date).getUTCMonth()]
+}
+
+/** "28 Sep 2026" */
+export function formatDate(date: string): string {
+  return `${formatDay(date)} ${new Date(date).getUTCFullYear()}`
+}
+
+/** Today's date in the UK, where the app's users train. */
+export function londonToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now)
+}

@@ -1,10 +1,9 @@
-import { DAY, toTime } from '../../lib/dates'
+import { DAY, toIso, toTime } from '../../lib/dates'
 
 export type Day = { date: string; trained: boolean }
 
 const SESSIONS_PER_WEEK = 3
 
-const toIso = (time: number) => new Date(time).toISOString().slice(0, 10)
 
 /** One inner array per week, Monday first. Trained dates outside the range are ignored. */
 export function calendarWeeks(firstMonday: string, weekCount: number, trained: string[]): Day[][] {
