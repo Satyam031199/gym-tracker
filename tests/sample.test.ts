@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EQUIPMENT, MUSCLES, exercises, improvements, records, trainingDays, weeks } from '../src/data/sample'
 
 const DAY = 86_400_000
+const weekOf = (date: string) => weeks.find((w) => Date.parse(date) >= Date.parse(w.start) && Date.parse(date) < Date.parse(w.start) + 7 * DAY)
 
 describe('weeks', () => {
   it('covers 12 consecutive Mondays', () => {
@@ -43,4 +44,17 @@ it('has 20 distinct exercises covering every muscle group', () => {
 
 it('shows the deadlift improving to 180 kg', () => {
   expect(improvements.find((i) => i.label === 'Deadlift')?.after).toBe(180)
+})
+
+it('records each deadlift at that week\'s top set', () => {
+  for (const r of records.filter((r) => r.exercise === 'Deadlift')) expect(weekOf(r.date)?.deadliftTopKg, r.date).toBe(r.kg)
+})
+
+it('starts the deadlift improvement from the first week\'s top set', () => {
+  expect(improvements.find((i) => i.label === 'Deadlift')?.before).toBe(weeks[0].deadliftTopKg)
+})
+
+it('counts the sessions improvement from the training days in the first and last four weeks', () => {
+  const inWeeks = (from: typeof weeks) => trainingDays.filter((d) => from.includes(weekOf(d)!)).length
+  expect(improvements.find((i) => i.unit === 'sessions')).toMatchObject({ before: inWeeks(weeks.slice(0, 4)), after: inWeeks(weeks.slice(-4)) })
 })

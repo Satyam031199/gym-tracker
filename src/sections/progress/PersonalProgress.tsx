@@ -1,5 +1,6 @@
 import { Section } from '../../components/Section'
 import { improvements, trainingDays, weeks, type Improvement } from '../../data/sample'
+import { formatDay, formatWeekday } from '../../lib/dates'
 import { calendarWeeks, streakStats } from './calendar'
 
 const card = 'rounded-2xl bg-chalk p-4 sm:p-6'
@@ -7,14 +8,8 @@ const heading = 'text-lg font-semibold [font-stretch:112%]'
 const caption = 'mt-1 mb-4 text-sm text-steel'
 const cell = 'size-5 rounded-[4px]'
 
-// Parts from en-US, because en-GB shortens September to "Sept".
-const dayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-
 /** "Mon 28 Sep" */
-function dayName(date: string): string {
-  const parts = Object.fromEntries(dayFormat.formatToParts(new Date(date)).map((p) => [p.type, p.value]))
-  return `${parts.weekday} ${parts.day} ${parts.month}`
-}
+const dayName = (date: string) => `${formatWeekday(date)} ${formatDay(date)}`
 
 function unitFor(value: number, unit: Improvement['unit']): string {
   if (unit === 'kg') return 'kg'
@@ -33,7 +28,7 @@ const stats = [
 export function PersonalProgress() {
   return (
     <Section id="progress" title="Show up. See it add up." intro="Every session fills a square, so you can see your consistency next to the numbers it has moved." sample>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <div className={card}>
           <h3 className={heading}>Training calendar</h3>
           <p className={caption}>One column a week, {dayName(grid[0][0].date)} to {dayName(grid[grid.length - 1][6].date)}</p>
@@ -46,7 +41,7 @@ export function PersonalProgress() {
                 <div key={week[0].date} className="grid grid-rows-7 gap-1">
                   {week.map((d) => {
                     const text = `${dayName(d.date)}: ${d.trained ? 'trained' : 'rest'}`
-                    return <span key={d.date} aria-label={text} title={text} className={`${cell} ${d.trained ? 'bg-ink' : 'bg-ink/10'}`} />
+                    return <span key={d.date} title={text} className={`${cell} ${d.trained ? 'bg-ink' : 'bg-ink/10'}`} />
                   })}
                 </div>
               ))}
@@ -58,7 +53,7 @@ export function PersonalProgress() {
           </p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-4 md:grid-cols-1">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-1">
           {stats.map((stat) => (
             <div key={stat.label} className={`${card} flex flex-col justify-center`}>
               <dt className="text-sm text-steel">{stat.label}</dt>
@@ -67,7 +62,7 @@ export function PersonalProgress() {
           ))}
         </dl>
 
-        <div className={`${card} md:col-span-2`}>
+        <div className={`${card} lg:col-span-2`}>
           <h3 className={heading}>Then and now</h3>
           <p className={caption}>From your starting point to where you are now</p>
           <ul className="divide-y divide-ink/10">

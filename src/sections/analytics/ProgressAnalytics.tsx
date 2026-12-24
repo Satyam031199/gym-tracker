@@ -1,6 +1,7 @@
 import { Section } from '../../components/Section'
 import { records, weeks } from '../../data/sample'
-import { RecordsTimeline, StrengthChart, VolumeChart } from './charts'
+import { formatDay } from '../../lib/dates'
+import { num, RecordsTimeline, StrengthChart, VolumeChart } from './charts'
 
 const card = 'rounded-2xl bg-chalk p-4 sm:p-6'
 const heading = 'text-lg font-semibold [font-stretch:112%]'
@@ -22,7 +23,7 @@ export function ProgressAnalytics() {
         </div>
         <div className={`${card} md:col-span-2`}>
           <h3 className={heading}>Record lifts</h3>
-          <p className={caption}>Milestones from the last 12 weeks, not every personal record</p>
+          <p className={caption}>Milestones from the last {weeks.length} weeks, not every personal record</p>
           <div className="max-w-md">
             <RecordsTimeline records={records} />
           </div>
@@ -37,7 +38,7 @@ export function ProgressAnalytics() {
           </thead>
           <tbody>
             {weeks.map((w) => (
-              <tr key={w.start}><th scope="row">{w.start}</th><td>{w.deadliftTopKg}</td><td>{w.volumeKg}</td></tr>
+              <tr key={w.start}><th scope="row">{formatDay(w.start)}</th><td>{num(w.deadliftTopKg)}</td><td>{num(w.volumeKg)}</td></tr>
             ))}
           </tbody>
         </table>

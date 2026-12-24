@@ -47,8 +47,9 @@ Improvements:
 
 ### Checks
 - [x] Lift tests: 7 passed
-- [x] All unit tests, including the lift tests and the new sections: 59 passed
-- [x] Browser tests: 52 passed, 4 skipped on mobile (mouse wheel and three account tests). The sign-up test once ran past its 30-second limit in the full run and passed when run on its own
+- [x] All unit tests, including the lift tests and the new sections: 66 passed
+- [x] Browser tests: 51 passed in the full run; the account sign-up test timed out once and passed on rerun; 4 skipped on mobile (mouse wheel and three account tests). The rerun needed a 90-second limit and took 32 seconds
+- [ ] Known flaky test: the desktop account sign-up test occasionally exceeds its 30-second timeout
 - [x] Type check and production build
 - [x] 60 fps on a laptop with Intel UHD graphics (re-measured with the light studio)
 - [ ] Test on a real phone
@@ -76,6 +77,7 @@ Next.js, with Neon for the database and sign-in. Anyone can sign up, and each pe
 - [ ] Delete a person's sets and photos when their account is deleted
 - [ ] Point "Start tracking" at `/log` once the destination is agreed
 - [ ] Delete the blank test page (`src/app/blank`) once there is a second real page
+- [ ] Weight check in the set log rejects some valid two-decimal weights (e.g. 0.07 kg) because of floating-point maths (`src/features/log/validate.ts`)
 
 ## Before launch
 

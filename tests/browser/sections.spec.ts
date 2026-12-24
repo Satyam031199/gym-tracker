@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { site } from '../../src/config/site'
 
 const IDS = ['tracking', 'analytics', 'library', 'progress', 'get-started']
 
@@ -79,11 +80,21 @@ test('logger adds, ticks and removes', async ({ page }) => {
   await expect(tick).toHaveAttribute('aria-pressed', 'true')
   await logger.getByRole('button', { name: `Remove set ${start + 1}` }).click()
   await expect(rows).toHaveCount(start)
+  // The pressed button has gone, so focus moves to the previous row's tick button rather than the page body.
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)
+  await expect(logger.getByRole('button', { name: `Mark set ${start} done` })).toBeFocused()
 
   await reps.fill('5')
   await reps.press('Enter')
   await expect(alert).not.toBeEmpty()
   await expect(rows).toHaveCount(start)
+
+  // Removing the first row focuses the one that takes its place; removing the last leaves the weight field.
+  await logger.getByRole('button', { name: 'Remove set 1', exact: true }).click()
+  await expect(logger.getByRole('button', { name: 'Mark set 1 done' })).toBeFocused()
+  for (let left = start - 1; left > 0; left--) await logger.getByRole('button', { name: 'Remove set 1', exact: true }).click()
+  await expect(rows).toHaveCount(0)
+  await expect(kg).toBeFocused()
 })
 
 test('library search and empty state', async ({ page }) => {
@@ -165,6 +176,7 @@ test('no console errors', async ({ page }) => {
     await page.locator(`#${id}-title`).scrollIntoViewIfNeeded()
     await expect(page.locator(`#${id}-title`)).toBeInViewport()
   }
-  await expect(page.locator('#get-started').getByRole('link', { name: 'Start tracking' })).toHaveAttribute('href', '#start')
+  await expect(page.locator('#get-started').getByRole('link', { name: 'Start tracking' })).toHaveAttribute('href', site.ctaHref)
+  await expect(page.getByRole('contentinfo')).toContainText(site.name)
   expect(problems).toEqual([])
 })

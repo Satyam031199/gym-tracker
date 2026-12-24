@@ -1,15 +1,10 @@
+import { DAY, toTime } from '../../lib/dates'
+
 export type Day = { date: string; trained: boolean }
 
-const DAY = 86_400_000
 const SESSIONS_PER_WEEK = 3
 
 const toIso = (time: number) => new Date(time).toISOString().slice(0, 10)
-
-/** UTC time of a YYYY-MM-DD date. UTC has no clock changes, so every day is the same length. */
-function toTime(date: string): number {
-  const [year, month, day] = date.split('-').map(Number)
-  return Date.UTC(year, month - 1, day)
-}
 
 /** One inner array per week, Monday first. Trained dates outside the range are ignored. */
 export function calendarWeeks(firstMonday: string, weekCount: number, trained: string[]): Day[][] {

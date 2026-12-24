@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer, useState, type FormEvent } from 'react'
+import { useReducer, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { Section } from '../../components/Section'
 import { field, label, primary, quiet } from '../../features/log/ui'
 import { initialLog, logReducer, parseDemoSet } from './log'
@@ -8,6 +8,15 @@ import { initialLog, logReducer, parseDemoSet } from './log'
 export function WorkoutTracking() {
   const [sets, dispatch] = useReducer(logReducer, undefined, initialLog)
   const [error, setError] = useState('')
+  const weight = useRef<HTMLInputElement>(null)
+
+  /** The pressed button is about to disappear, so move focus on first: next row, else previous, else the weight field. */
+  function removeSet(event: MouseEvent<HTMLButtonElement>, id: number) {
+    const row = event.currentTarget.closest('li')!
+    const neighbour = row.nextElementSibling ?? row.previousElementSibling
+    ;(neighbour?.querySelector<HTMLElement>('button[aria-pressed]') ?? weight.current)?.focus()
+    dispatch({ type: 'remove', id })
+  }
 
   function addSet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,17 +45,17 @@ export function WorkoutTracking() {
                 className="grid size-10 cursor-pointer place-items-center rounded-full border border-ink/30 transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-chalk">
                 <span aria-hidden>✓</span>
               </button>
-              <button type="button" aria-label={`Remove set ${i + 1}`} onClick={() => dispatch({ type: 'remove', id: set.id })} className={`${quiet} cursor-pointer`}>Remove</button>
+              <button type="button" aria-label={`Remove set ${i + 1}`} onClick={(e) => removeSet(e, set.id)} className={`${quiet} cursor-pointer`}>Remove</button>
             </li>
           ))}
         </ol>
 
         <form onSubmit={addSet} noValidate className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className={label}>Weight (kg)<input name="kg" inputMode="decimal" autoComplete="off" className={field} /></label>
+          <label className={label}>Weight (kg)<input ref={weight} name="kg" inputMode="decimal" autoComplete="off" className={field} /></label>
           <label className={label}>Reps<input name="reps" inputMode="numeric" autoComplete="off" className={field} /></label>
           <button type="submit" className={`${primary} col-span-2 cursor-pointer sm:col-span-1`}>Add set</button>
         </form>
-        <p role="alert" className="mt-3 text-sm font-medium text-plate empty:mt-0">{error}</p>
+        <p role="alert" className="mt-3 border-l-4 border-plate pl-3 text-sm font-medium text-ink empty:mt-0 empty:border-0 empty:p-0">{error}</p>
       </div>
     </Section>
   )
