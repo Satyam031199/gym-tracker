@@ -18,10 +18,16 @@ export async function generateMetadata({ params }: { params: Promise<{ view: str
   return { title: isView(view) ? views[view].title : 'Not found' }
 }
 
-export default async function AuthPage({ params }: { params: Promise<{ view: string }> }) {
+export default async function AuthPage({ params, searchParams }: {
+  params: Promise<{ view: string }>
+  searchParams: Promise<{ error?: string | string[] }>
+}) {
   const { view } = await params
   if (!isView(view)) notFound()
   const { title, intro } = views[view]
+  // Neon Auth sends the visitor back here with ?error= when Google sign-in fails or is cancelled.
+  const { error } = await searchParams
+  const initialError = error ? 'Google sign-in was cancelled or did not work. Try again.' : null
   return (
     // On wide screens the page is exactly one screen tall, so there is no page scrollbar.
     <div className="bg-studio xl:grid xl:h-svh xl:grid-cols-[30rem_1fr] xl:overflow-hidden">
@@ -30,7 +36,7 @@ export default async function AuthPage({ params }: { params: Promise<{ view: str
         <div className="my-auto w-full max-w-sm self-center py-12 xl:self-start">
           <h1 className="display text-[clamp(2.5rem,5vw,3.5rem)]">{title}</h1>
           <p className="mt-4 text-[15px] leading-relaxed text-steel">{intro}</p>
-          <div className="mt-8"><AuthForm mode={view} /></div>
+          <div className="mt-8"><AuthForm mode={view} initialError={initialError} /></div>
         </div>
       </main>
       {/* Wide screens only. Tighter padding so the section fits beside the form; on a short screen it scrolls inside, with no visible bar. */}
