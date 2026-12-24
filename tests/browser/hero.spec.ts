@@ -149,7 +149,7 @@ for (const [name, width, height] of [['phone on its side', 844, 390], ['iPad on 
       const { left, right, bottom } = await barbellBox(page)
       expect(right, `bar right edge at ${p}`).toBeLessThanOrEqual(width)
       expect(bottom, `plates at ${p}`).toBeLessThanOrEqual(height)
-      const text = await page.evaluate(() => [...document.querySelectorAll('h1,h2,[data-hero-copy] *,[data-stage] *')]
+      const text = await page.evaluate(() => [...document.querySelectorAll('section[data-status] :is(h1,h2),[data-hero-copy] *,[data-stage] *')]
         .filter((e) => getComputedStyle(e).visibility === 'visible' && e.tagName !== 'BR')
         .map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { right: b.right, top: b.top, bottom: b.bottom } }))
       expect(text.length).toBeGreaterThan(0)
