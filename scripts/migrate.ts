@@ -1,12 +1,13 @@
 /** Applies db/migrations/*.sql in name order, once each, over the direct (unpooled) connection. */
 import { readdir, readFile } from 'node:fs/promises'
 import pg from 'pg'
+import { withVerifyFull } from '../src/lib/pg-url'
 
 const url = process.env.DATABASE_URL_UNPOOLED
 if (!url) throw new Error('DATABASE_URL_UNPOOLED is not set. Run `neon deploy` or `neon env pull` first.')
 
 const dir = new URL('../db/migrations/', import.meta.url)
-const client = new pg.Client({ connectionString: url })
+const client = new pg.Client({ connectionString: withVerifyFull(url) })
 await client.connect()
 try {
   await client.query('select pg_advisory_lock(hashtext($1))', ['schema_migrations'])
