@@ -75,13 +75,13 @@ Next.js, with Neon for the database and sign-in. Anyone can sign up, and each pe
 - [x] Neon database, sign-in and file storage wired up (24 December 2026): sign-up and sign-in, a private set log at `/log`, private photo uploads. A working base, not the agreed design
 - [ ] Custom email sender (SMTP) for sign-in emails before launch: the shared Neon sender is for development only
 - [ ] Delete a person's sets and photos when their account is deleted
-- [ ] Point "Start tracking" at `/log` once the destination is agreed
+- [x] Point "Start tracking" at `/log` (24 December 2026): signed-in visitors go to their log, everyone else to sign-in
 - [ ] Delete the blank test page (`src/app/blank`) once there is a second real page
 - [ ] Weight check in the set log rejects some valid two-decimal weights (e.g. 0.07 kg) because of floating-point maths (`src/features/log/validate.ts`)
 
 ## Before launch
 
 - [ ] Product name (currently the placeholder "Gym Tracker")
-- [ ] Destination for the "Start tracking" buttons (currently a placeholder)
+- [x] Destination for the "Start tracking" buttons: `/log`
 - [ ] Athlete licence confirmed for commercial use by someone competent
 - [ ] Hosting chosen and site deployed
