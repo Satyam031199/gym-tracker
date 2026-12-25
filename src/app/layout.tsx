@@ -1,9 +1,14 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { site } from '../config/site'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Train Smarter. Track Everything.',
+  title: {
+    // Used by pages without their own title, such as the landing page.
+    default: `${site.name} · Train Smarter. Track Everything.`,
+    template: `%s · ${site.name}`,
+  },
   description: 'Log every set, see your strength build and know when you have hit a personal record.',
 }
 

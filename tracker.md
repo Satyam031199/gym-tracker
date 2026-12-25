@@ -81,7 +81,7 @@ Next.js, with Neon for the database and sign-in. Anyone can sign up, and each pe
 
 ## Before launch
 
-- [ ] Product name (currently the placeholder "Gym Tracker")
+- [x] Product name: Level-Up
 - [x] Destination for the "Start tracking" buttons: `/log`
 - [ ] Athlete licence confirmed for commercial use by someone competent
 - [ ] Hosting chosen and site deployed
