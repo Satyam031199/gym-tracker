@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ThemeToggle } from '../../components/ThemeToggle'
 import { site } from '../../config/site'
+import { createBand, measureBand } from './band'
 import { createProgress } from './progress'
 import { SceneBoundary } from './SceneBoundary'
 import { SceneFallback } from './SceneFallback'
@@ -31,11 +32,24 @@ export function DeadliftHero() {
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
   const status = webgl ? scene : 'failed'
   const progress = useMemo(() => createProgress(), [])
+  const band = useMemo(() => createBand(), [])
   if (process.env.NODE_ENV !== 'production') countRender()
   const still = reduced || status === 'failed'
 
   useEffect(() => { progress.set(reduced ? 1 : 0) }, [reduced, progress])
   useDeadliftScroll(section, progress, !still)
+
+  // Re-measure whenever the hero or any message changes size, including when the web font arrives.
+  useEffect(() => {
+    const el = section.current
+    if (!el || still) return
+    const measure = () => measureBand(el, band)
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    el.querySelectorAll('header,[data-hero-copy],[data-stage]').forEach((e) => ro.observe(e))
+    measure()
+    return () => ro.disconnect()
+  }, [band, still])
 
   const onReady = useCallback(() => setScene((s) => (s === 'loading' ? 'ready' : s)), [])
   const onError = useCallback(() => setScene('failed'), [])
@@ -46,7 +60,7 @@ export function DeadliftHero() {
       {status === 'failed' ? <SceneFallback /> : (
         <div className={`absolute inset-0 transition-opacity duration-1000 ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
           <SceneBoundary onError={onError}>
-            <DeadliftCanvas progress={progress} onReady={onReady} onError={onError} onLoad={onLoad} />
+            <DeadliftCanvas progress={progress} band={band} onReady={onReady} onError={onError} onLoad={onLoad} />
           </SceneBoundary>
         </div>
       )}

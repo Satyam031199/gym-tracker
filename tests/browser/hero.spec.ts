@@ -164,6 +164,37 @@ for (const [name, width, height] of [['phone on its side', 844, 390], ['iPad on 
   })
 }
 
+// Heights are what Safari leaves for the page once its toolbars are showing, not the full screen DevTools uses.
+for (const [name, width, height] of [['iPhone 15 in Safari', 393, 659], ['iPhone SE in Safari', 375, 553], ['iPhone 15 full screen', 393, 852], ['iPhone 15 Pro Max in Safari', 430, 739]] as const) {
+  test(`${name}: the athlete stays between the header and the text`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    const header = await page.evaluate(() => document.querySelector('section[data-status] header')!.getBoundingClientRect().bottom)
+    for (const p of [0, 0.25, 0.6, 1]) {
+      await to(page, p)
+      const { left, right, bottom } = await barbellBox(page)
+      expect(left, `bar left edge at ${p}`).toBeGreaterThanOrEqual(0)
+      expect(right, `bar right edge at ${p}`).toBeLessThanOrEqual(width)
+      expect(await headY(page), `head at ${p}`).toBeGreaterThan(header)
+      const textTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll('[data-hero-copy] *,[data-stage] *')]
+        .filter((e) => getComputedStyle(e).visibility === 'visible' && e.tagName !== 'BR')
+        .map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().top })))
+      expect(bottom, `plates at ${p}`).toBeLessThan(textTop)
+    }
+  })
+}
+
+/** Screen-space height of the athlete's head bone. */
+function headY(page: Page) {
+  return page.evaluate(() => {
+    const w = window as any
+    const cam = w.__camera
+    cam.updateMatrixWorld()
+    const v = w.__scene.getObjectByName('Bip01_Head').getWorldPosition(cam.position.clone()).project(cam)
+    return ((1 - v.y) / 2) * innerHeight
+  })
+}
+
 /** Screen-space bounds of the rendered barbell. */
 function barbellBox(page: Page) {
   return page.evaluate(() => {
