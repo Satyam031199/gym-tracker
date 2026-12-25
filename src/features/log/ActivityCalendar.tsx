@@ -52,7 +52,7 @@ export function ActivityCalendar({ today, sets }: { today: string; sets: LoggedS
       <div dir="rtl" className="overflow-x-auto pb-2">
         <div dir="ltr" role="group" onKeyDown={onKeyDown}
           aria-label={`Activity calendar: ${days.length} training ${days.length === 1 ? 'day' : 'days'} from ${formatDate(first)} to ${formatDate(today)}. Use the arrow keys to move between days.`}
-          className="grid min-w-max grid-flow-col pr-1 grid-cols-[auto_repeat(53,minmax(11px,1fr))] grid-rows-[14px_repeat(7,auto)] gap-[3px] text-[10px] leading-none text-steel">
+          className="grid min-w-max grid-flow-col pr-1 grid-cols-[auto_repeat(53,minmax(11px,1fr))] grid-rows-[14px_repeat(7,auto)] gap-0.75 text-[10px] leading-none text-steel">
           <span />
           {DAY_LETTERS.map((d, i) => <span key={i} aria-hidden className="self-center pr-1">{d}</span>)}
           {grid.map((week, i) => [

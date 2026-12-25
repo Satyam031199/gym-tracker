@@ -108,7 +108,7 @@ export default async function LogPage() {
             <p className="mt-1 text-sm text-steel">{sets.length === SET_LIMIT ? `Your latest ${SET_LIMIT}, newest first.` : 'Newest first.'}</p>
             {/* Focusable so the list can be scrolled from the keyboard. Relative, so the sr-only labels in its buttons
                 (absolutely positioned) scroll and clip with the list instead of stretching the page below it. */}
-            <ul tabIndex={0} aria-labelledby="recent" className="relative mt-2 max-h-[28rem] min-h-0 divide-y divide-ink/10 overflow-y-auto overscroll-contain pr-2 lg:max-h-none lg:flex-1">
+            <ul tabIndex={0} aria-labelledby="recent" className="relative mt-2 max-h-112 min-h-0 divide-y divide-ink/10 overflow-y-auto overscroll-contain pr-2 lg:max-h-none lg:flex-1">
               {sets.map((s) => (
                 <li key={s.id} data-set className="flex items-center gap-4 py-3">
                   <div className="min-w-0 flex-1">
