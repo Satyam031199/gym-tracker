@@ -94,3 +94,64 @@ test('sign up, log a set, sign out and back in, then delete it', async ({ page }
   await expect(page.getByText('No sets yet.')).toBeVisible({ timeout: 15_000 })
   expect(problems).toEqual([])
 })
+
+test('body heatmap: sample, period toggle, tagging new exercises', async ({ page }) => {
+  test.setTimeout(120_000)
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(e.message))
+  await signIn(page, bob)
+  await expect(page).toHaveURL(/\/log$/, { timeout: 20_000 })
+
+  // Bob has no sets, so the card shows the sample log, which needs no tagging.
+  const card = page.locator('section[aria-labelledby=muscles]')
+  await expect(card.locator('[data-muscle-list] li').first()).toBeVisible()
+  await expect(card.locator('[data-untagged]')).toHaveCount(0)
+  await card.getByRole('button', { name: 'Last 30 days' }).click()
+  await expect(card.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(card.getByText('Sets per muscle, last 30 days')).toBeVisible()
+
+  const dialog = page.getByRole('dialog', { name: 'Log a set' })
+  async function log(name: string, muscles?: string[]) {
+    await page.getByRole('button', { name: 'Log a set' }).click()
+    await dialog.getByLabel('Exercise').fill(name)
+    await dialog.getByLabel('Weight (kg)').fill('60')
+    await dialog.getByLabel('Reps').fill('5')
+    if (muscles) {
+      await dialog.getByRole('button', { name: 'Add muscles' }).click()
+      const main = dialog.getByRole('group', { name: /Main muscles/ })
+      for (const m of muscles) await main.getByText(m, { exact: true }).click()
+    }
+    await dialog.getByRole('button', { name: 'Log set' }).click()
+    await expect(dialog).toBeHidden({ timeout: 20_000 })
+  }
+
+  // A built-in name offers no muscle prompt; a new one does.
+  await page.getByRole('button', { name: 'Log a set' }).click()
+  await dialog.getByLabel('Exercise').fill('Bench press')
+  await expect(dialog.locator('[data-muscle-prompt]')).toHaveCount(0)
+  await dialog.getByLabel('Exercise').fill('E2E sled push')
+  await expect(dialog.locator('[data-muscle-prompt]')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+
+  await log('E2E sled push', ['Quads'])
+  await log('E2E carry')
+  await expect(card.locator('[data-muscle=quads]').first()).not.toHaveAttribute('data-level', '0')
+  await expect(card.locator('[data-muscle=calves]').first()).toHaveAttribute('data-level', '0')
+
+  // The set logged without muscles is listed as not counted until it is tagged.
+  const untagged = card.locator('[data-untagged]')
+  await expect(untagged).toContainText('E2E carry')
+  await untagged.getByRole('button', { name: /Tag E2E carry/ }).click()
+  const tagDialog = page.getByRole('dialog', { name: 'Muscles for E2E carry' })
+  await tagDialog.getByRole('group', { name: /Main muscles/ }).getByText('Forearms', { exact: true }).click()
+  await tagDialog.getByRole('button', { name: 'Save muscles' }).click()
+  await expect(untagged).toHaveCount(0, { timeout: 15_000 })
+  await expect(card.locator('[data-muscle=forearms]').first()).not.toHaveAttribute('data-level', '0')
+
+  // Clean up the sets; the tags go with the throwaway account.
+  for (const name of ['E2E carry', 'E2E sled push']) {
+    await page.locator('[data-set]', { hasText: name }).getByRole('button', { name: /Delete/ }).click()
+    await expect(page.locator('[data-set]', { hasText: name })).toHaveCount(0, { timeout: 15_000 })
+  }
+  expect(problems).toEqual([])
+})

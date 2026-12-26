@@ -14,6 +14,8 @@ import { WeeklyVolumeChart } from '../../features/log/WeeklyVolumeChart'
 import { CountUp } from '../../features/log/CountUp'
 import { LogSetDialog } from '../../features/log/LogSetDialog'
 import { SignOutButton } from '../../features/log/SignOutButton'
+import { BodyHeatmap } from '../../features/muscles/BodyHeatmap'
+import { listTags } from '../../features/muscles/tags'
 import { removeSet } from './actions'
 
 export const metadata: Metadata = { title: 'Your log' }
@@ -31,7 +33,7 @@ export default async function LogPage() {
   // The proxy redirects signed-out visitors, but the page checks again: the proxy is not the security boundary.
   const { data: session } = await auth.getSession()
   if (!session?.user) redirect('/auth/sign-in')
-  const [sets, history] = await Promise.all([listSets(session.user.id, SET_LIMIT), listHistory(session.user.id)])
+  const [sets, history, tags] = await Promise.all([listSets(session.user.id, SET_LIMIT), listHistory(session.user.id), listTags(session.user.id)])
 
   // Until someone logs a set, the dashboard shows a labelled sample so they can see what it will do.
   const sample = history.length === 0
@@ -66,7 +68,7 @@ export default async function LogPage() {
             <h1 className="display text-5xl">Your log</h1>
             <p className="mt-3 text-steel">The last 12 months of training.</p>
           </div>
-          <LogSetDialog exercises={exerciseProgress(history).map((e) => e.name)} lastTimes={lastTimes(history)} />
+          <LogSetDialog exercises={exerciseProgress(history).map((e) => e.name)} lastTimes={lastTimes(history)} tags={tags} />
         </div>
         {sample && <p data-sample-label className="rise mt-4 inline-block rounded-full border border-ink/30 px-3 py-1 text-xs font-medium text-steel">Sample data: log your first set to see your own</p>}
 
@@ -125,6 +127,13 @@ export default async function LogPage() {
           </>}
         </section>
         </div>
+
+        <section className={`${card} rise mt-4`} style={{ '--i': 8 } as React.CSSProperties} aria-labelledby="muscles">
+          <h2 id="muscles" className={heading}>Muscles</h2>
+          <p className={caption}>The darker a muscle, the more sets worked it. A main muscle counts a set in full, a supporting muscle counts half. Hover a muscle to see its count.</p>
+          {/* The sample log only uses built-in exercises, so it needs no tags and offers no tagging. */}
+          <BodyHeatmap key={sample ? 'sample' : 'mine'} sets={log} today={today} tags={sample ? {} : tags} canTag={!sample} />
+        </section>
       </div>
     </main>
   )

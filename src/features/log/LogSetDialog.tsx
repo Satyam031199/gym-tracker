@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import type { UserTags } from '../muscles/catalogue'
 import type { LastTime } from './history'
 import { LogForm } from './LogForm'
 import { primary } from './ui'
@@ -9,7 +10,7 @@ import { primary } from './ui'
  * A "Log a set" button that opens the form in a native modal <dialog>. The browser keeps focus inside it,
  * closes it on Esc and returns focus to the button. A centred panel on wide screens, a bottom sheet on phones.
  */
-export function LogSetDialog({ exercises, lastTimes }: { exercises: string[]; lastTimes: Record<string, LastTime> }) {
+export function LogSetDialog({ exercises, lastTimes, tags }: { exercises: string[]; lastTimes: Record<string, LastTime>; tags: UserTags }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [saved, setSaved] = useState(false)
 
@@ -36,7 +37,7 @@ export function LogSetDialog({ exercises, lastTimes }: { exercises: string[]; la
               <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M3 3l10 10M13 3L3 13" /></svg>
             </button>
           </div>
-          <LogForm exercises={exercises} lastTimes={lastTimes} onSaved={() => { dialog.current?.close(); setSaved(true) }} />
+          <LogForm exercises={exercises} lastTimes={lastTimes} tags={tags} onSaved={() => { dialog.current?.close(); setSaved(true) }} />
         </div>
       </dialog>
     </div>

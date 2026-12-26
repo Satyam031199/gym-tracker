@@ -3,9 +3,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { DAY, formatDate, formatWeekday, toIso, toTime } from '../../lib/dates'
 import { activityLevel, activityWeeks, dayDetail, LEVEL_STARTS, monthLabels, type LoggedSet } from './history'
+import { SHADES } from './ui'
 
-// One hue, light to dark (light to bright in dark mode): more sets, stronger ink.
-const SHADES = ['bg-ink/10', 'bg-ink/30', 'bg-ink/55', 'bg-ink/80', 'bg-ink'] as const
+// More sets, stronger ink.
 const cell = 'aspect-square w-full rounded-[3px]'
 const key = 'size-[11px] rounded-[3px]'
 const DAY_LETTERS = ['Mon', '', 'Wed', '', 'Fri', '', '']
