@@ -73,7 +73,7 @@ export function AuthForm({ mode, initialError = null }: { mode: 'sign-in' | 'sig
           <input name="password" type="password" required minLength={8} autoComplete={signUp ? 'new-password' : 'current-password'} className={field} />
         </label>
         {error && <p role="alert" className="text-sm font-medium text-plate">{error}</p>}
-        <button type="submit" disabled={pending} className={`${primary} w-full`}>{pending ? 'Please wait…' : signUp ? 'Create account' : 'Sign in'}</button>
+        <button type="submit" disabled={pending} className={`${primary} w-full`}>{pending ? (signUp ? 'Creating account…' : 'Signing in…') : signUp ? 'Create account' : 'Sign in'}</button>
         <p className="text-sm text-steel">
           {signUp ? <>Already have an account? <Link href="/auth/sign-in" className="font-medium text-ink underline">Sign in</Link></>
             : <>New here? <Link href="/auth/sign-up" className="font-medium text-ink underline">Create an account</Link></>}
