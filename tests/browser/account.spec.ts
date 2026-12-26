@@ -70,7 +70,16 @@ test('sign up, log a set, sign out and back in, then delete it', async ({ page }
   await page.reload()
   await expect(row).toBeVisible()
 
-  await signOut(page)
+  // Hold the sign-out request so the loading state can be seen.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/api/auth/sign-out', async (route) => { await held; await route.continue() })
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('button', { name: 'Signing out…' })).toBeDisabled()
+  release()
+  await expect(page).toHaveURL(/\/auth\/sign-in$/)
+  await page.unroute('**/api/auth/sign-out')
+
   await page.goto('/log')
   await expect(page).toHaveURL(/\/auth\/sign-in$/)
 
