@@ -16,7 +16,7 @@ import { LogSetDialog } from '../../features/log/LogSetDialog'
 import { SignOutButton } from '../../features/log/SignOutButton'
 import { BodyHeatmap } from '../../features/muscles/BodyHeatmap'
 import { listTags } from '../../features/muscles/tags'
-import { removeSet } from './actions'
+import { SetActions } from '../../features/log/SetActions'
 
 export const metadata: Metadata = { title: 'Your log' }
 
@@ -43,6 +43,8 @@ export default async function LogPage() {
   const year = log.filter((s) => s.date >= activityStart(today))
   const days = trainedDays(year)
   const exercises = exerciseProgress(log)
+  // Suggestions for the forms come from the person's own log, never the sample.
+  const names = exerciseProgress(history).map((e) => e.name)
   const stats = [
     { label: 'Training days', value: days.length },
     { label: 'Sets logged', value: year.length },
@@ -68,7 +70,7 @@ export default async function LogPage() {
             <h1 className="display text-5xl">Your log</h1>
             <p className="mt-3 text-steel">The last 12 months of training.</p>
           </div>
-          <LogSetDialog exercises={exerciseProgress(history).map((e) => e.name)} lastTimes={lastTimes(history)} tags={tags} />
+          <LogSetDialog exercises={names} lastTimes={lastTimes(history)} tags={tags} />
         </div>
         {sample && <p data-sample-label className="rise mt-4 inline-block rounded-full border border-ink/30 px-3 py-1 text-xs font-medium text-steel">Sample data: log your first set to see your own</p>}
 
@@ -108,21 +110,20 @@ export default async function LogPage() {
           <h2 id="recent" className={heading}>Recent sets</h2>
           {sets.length === 0 ? <p className="mt-3 text-steel">No sets yet. Use Log a set to add your first.</p> : <>
             <p className="mt-1 text-sm text-steel">{sets.length === SET_LIMIT ? `Your latest ${SET_LIMIT}, newest first.` : 'Newest first.'}</p>
-            {/* Focusable so the list can be scrolled from the keyboard. Relative, so the sr-only labels in its buttons
-                (absolutely positioned) scroll and clip with the list instead of stretching the page below it. */}
-            <ul tabIndex={0} aria-labelledby="recent" className="relative mt-2 max-h-112 min-h-0 divide-y divide-ink/10 overflow-y-auto overscroll-contain pr-2 lg:max-h-none lg:flex-1">
-              {sets.map((s) => (
-                <li key={s.id} data-set className="flex items-center gap-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{s.exercise}</p>
-                    <p className="num text-sm text-steel">{s.weightKg} kg × {s.reps} · {when.format(s.loggedAt)}</p>
-                  </div>
-                  <form action={removeSet}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button type="submit" className="text-sm font-medium text-steel underline hover:text-ink">Delete<span className="sr-only"> {s.exercise}</span></button>
-                  </form>
-                </li>
-              ))}
+            {/* Focusable so the list can be scrolled from the keyboard. */}
+            <ul tabIndex={0} aria-labelledby="recent" className="mt-2 max-h-112 min-h-0 divide-y divide-ink/10 overflow-y-auto overscroll-contain pr-2 lg:max-h-none lg:flex-1">
+              {sets.map((s) => {
+                const summary = `${s.weightKg} kg × ${s.reps} · ${when.format(s.loggedAt)}`
+                return (
+                  <li key={s.id} data-set className="flex items-center gap-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{s.exercise}</p>
+                      <p className="num text-sm text-steel">{summary}</p>
+                    </div>
+                    <SetActions set={{ id: s.id, exercise: s.exercise, weightKg: s.weightKg, reps: s.reps }} summary={summary} exercises={names} tags={tags} />
+                  </li>
+                )
+              })}
             </ul>
           </>}
         </section>

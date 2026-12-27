@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { formatDate, formatDay, shiftMonths, toTime } from '../../lib/dates'
 import { linearScale, niceTicks } from '../../sections/analytics/scale'
 import { pointsBetween, type ExerciseProgress, type ProgressPoint } from './history'
@@ -26,6 +26,38 @@ const PRESETS = [
 ] as const
 type Preset = (typeof PRESETS)[number]['id']
 
+/** The preset buttons, with a pill that glides to the picked one. */
+function RangeTabs({ preset, onPick }: { preset: Preset; onPick: (preset: Preset) => void }) {
+  const track = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState<{ left: number; width: number }>()
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    // Measured again whenever the track changes size, such as on rotating a phone or when the font loads.
+    const observer = new ResizeObserver(() => {
+      const active = el.querySelector<HTMLElement>('[aria-pressed=true]')
+      if (active) setPill({ left: active.offsetLeft, width: active.offsetWidth })
+    })
+    observer.observe(el)
+    for (const button of el.querySelectorAll('button')) observer.observe(button)
+    return () => observer.disconnect()
+  }, [preset])
+
+  return (
+    <div ref={track} className="relative mt-1.5 flex gap-1 rounded-full bg-ink/[0.07] p-1">
+      {pill && <span aria-hidden className="absolute inset-y-1 left-0 rounded-full bg-chalk shadow-sm motion-safe:transition-[translate,width] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.2,0.7,0.2,1)]" style={{ translate: `${pill.left}px 0`, width: pill.width }} />}
+      {PRESETS.map((p) => (
+        <button key={p.id} type="button" aria-pressed={preset === p.id} aria-label={p.name.startsWith(p.label) ? p.name : `${p.label}, ${p.name.toLowerCase()}`}
+          onClick={() => onPick(p.id)}
+          // Until the pill has been measured (and before scripts load), the picked button draws its own background.
+          className={`relative flex-1 rounded-full px-1 py-1.5 text-[13px] font-medium text-steel transition-colors duration-200 hover:text-ink aria-pressed:text-ink sm:flex-none sm:px-3 sm:text-sm ${pill ? '' : 'aria-pressed:bg-chalk aria-pressed:shadow-sm'}`}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** The exercise picker and date range, then the chart for that slice. `today` anchors the preset ranges. */
 export function ExerciseProgressChart({ exercises, today }: { exercises: ExerciseProgress[]; today: string }) {
   const [selected, setSelected] = useState(exercises[0]?.name ?? '')
@@ -44,21 +76,17 @@ export function ExerciseProgressChart({ exercises, today }: { exercises: Exercis
     <div className="flex flex-1 flex-col">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <label className={`${label} w-full sm:w-64`}>Exercise
-          <select value={exercise.name} onChange={(e) => setSelected(e.target.value)} className={field}>
-            {exercises.map((e) => <option key={e.name} value={e.name}>{e.name}</option>)}
-          </select>
+          <span className="relative block">
+            <select value={exercise.name} onChange={(e) => setSelected(e.target.value)} className={`${field} select pr-10`}>
+              {exercises.map((e) => <option key={e.name} value={e.name}>{e.name}</option>)}
+            </select>
+            {/* The arrow itself ends 12px from the right edge (3px of that is inside the icon), matching the padding on the left. */}
+            <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute top-1/2 right-2.25 size-4 -translate-y-1/2 text-ink" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 6l5 5 5-5" /></svg>
+          </span>
         </label>
         <fieldset className="w-full sm:w-auto">
           <legend className={label}>Date range</legend>
-          <div className="mt-1.5 flex gap-1 rounded-full bg-ink/[0.07] p-1">
-            {PRESETS.map((p) => (
-              <button key={p.id} type="button" aria-pressed={preset === p.id} aria-label={p.name.startsWith(p.label) ? p.name : `${p.label}, ${p.name.toLowerCase()}`}
-                onClick={() => setPreset(p.id)}
-                className="flex-1 rounded-full px-1 py-1.5 text-[13px] font-medium text-steel sm:flex-none sm:px-3 sm:text-sm transition-[color,background-color,box-shadow] duration-200 hover:text-ink aria-pressed:bg-chalk aria-pressed:text-ink aria-pressed:shadow-sm">
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <RangeTabs preset={preset} onPick={setPreset} />
         </fieldset>
         {preset === 'custom' && (
           <div className="flex flex-wrap gap-3">

@@ -82,11 +82,68 @@ body {
     cursor: pointer;
   }
 }
+/* Every button, and any link dressed as one (.press), dips while it is held down. Unlayered, so it wins over
+   the transition and scale utilities on a button: the list below has to carry their colour and shadow fades too. */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  .press {
+    transition-property: color, background-color, border-color, box-shadow, filter, opacity, translate, scale;
+    transition-duration: 150ms;
+  }
+  button:not(:disabled):active,
+  .press:active {
+    scale: 0.95;
+  }
+}
 /* Text fields show focus by darkening their border instead (see `field` in features/log/ui.ts). */
 :focus-visible:not(input, textarea, select) {
   outline: 2px solid var(--color-ink);
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+/* Dropdowns draw their own arrow. Browsers that can style the open list (base-select) get one that matches
+   the cards; the rest keep their native list. */
+.select {
+  appearance: none;
+}
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+  .select::picker-icon {
+    display: none;
+  }
+  .select::picker(select) {
+    width: anchor-size(width);
+    max-height: 18rem;
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
+    border-radius: 0.75rem;
+    background: var(--color-chalk);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  }
+  .select option {
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--color-ink);
+    font-weight: 400;
+    outline: none;
+    cursor: pointer;
+  }
+  .select option::checkmark {
+    display: none;
+  }
+  .select option:checked {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+  .select option:hover,
+  .select option:focus-visible {
+    background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  }
 }
 
 /* Sections rise in as they scroll into view. Without support, or with reduced motion, they are simply there. */

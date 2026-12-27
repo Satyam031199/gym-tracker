@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { addSet, deleteSet, listSets } from '../../src/features/log/sets'
+import { addSet, deleteSet, listSets, updateSet } from '../../src/features/log/sets'
 import { db } from '../../src/lib/db'
 
 // Random ids that match no real account, so nothing here can touch a real user's data.
@@ -26,7 +26,19 @@ describe('Neon Postgres', () => {
     expect(await listSets(alice)).toEqual([])
   })
 
+  it('lets only its owner change a set, keeping when it was logged', async () => {
+    const set = await addSet(alice, { exercise: 'Test squat', weightKg: 100, reps: 5 })
+    const change = { exercise: 'Test front squat', weightKg: 102.5, reps: 3 }
+
+    expect(await updateSet(bob, set.id, change)).toBe(false)
+    expect(await listSets(alice)).toEqual([set])
+    expect(await updateSet(alice, set.id, change)).toBe(true)
+    expect(await listSets(alice)).toEqual([{ ...set, ...change }])
+    await deleteSet(alice, set.id)
+  })
+
   it('rejects malformed ids without querying', async () => {
     expect(await deleteSet(alice, "x' or 1=1 --")).toBe(false)
+    expect(await updateSet(alice, "x' or 1=1 --", { exercise: 'x', weightKg: 1, reps: 1 })).toBe(false)
   })
 })

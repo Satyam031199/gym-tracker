@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { currentUserId } from '../../lib/auth/server'
-import { addSet, deleteSet } from '../../features/log/sets'
+import { addSet, deleteSet, updateSet } from '../../features/log/sets'
 import { parseSetInput } from '../../features/log/validate'
 import { parseTag } from '../../features/muscles/catalogue'
 import { saveTag } from '../../features/muscles/tags'
@@ -22,18 +22,40 @@ export async function logSet(_prev: LogState, form: FormData): Promise<LogState>
     console.error('logSet failed', error)
     return { error: 'That set could not be saved. Try again.' }
   }
-  // Muscles are only sent for a name the app doesn't know yet, and are optional.
-  // Saved after the set, so a failure here never loses the set: it just stays off the heatmap until tagged.
-  const tag = parseTag(form)
-  if (tag) {
-    try {
-      await saveTag(userId, input.exercise, tag)
-    } catch (error) {
-      console.error('saving muscles failed', error)
-    }
-  }
+  await saveNewTag(userId, input.exercise, form)
   revalidatePath('/log')
   return { ok: true }
+}
+
+export async function editSet(_prev: LogState, form: FormData): Promise<LogState> {
+  const userId = await currentUserId()
+  if (!userId) return { error: 'Your session has ended. Sign in again.' }
+  const input = parseSetInput(form)
+  if ('error' in input) return input
+
+  try {
+    if (!await updateSet(userId, String(form.get('id') ?? ''), input)) return { error: 'That set no longer exists. Reload the page.' }
+  } catch (error) {
+    console.error('editSet failed', error)
+    return { error: 'Your changes could not be saved. Try again.' }
+  }
+  await saveNewTag(userId, input.exercise, form)
+  revalidatePath('/log')
+  return { ok: true }
+}
+
+/**
+ * Muscles are only sent for a name the app doesn't know yet, and are optional.
+ * Saved after the set, so a failure here never loses the set: it just stays off the heatmap until tagged.
+ */
+async function saveNewTag(userId: string, exercise: string, form: FormData): Promise<void> {
+  const tag = parseTag(form)
+  if (!tag) return
+  try {
+    await saveTag(userId, exercise, tag)
+  } catch (error) {
+    console.error('saving muscles failed', error)
+  }
 }
 
 export async function removeSet(form: FormData): Promise<void> {

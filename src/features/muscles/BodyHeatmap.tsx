@@ -55,7 +55,7 @@ export function BodyHeatmap({ sets, today, tags, canTag = true }: { sets: Logged
           <BodyOutline levels={levels} titles={titles} highlight={hovered} onHover={setHovered} />
           <div aria-hidden className="mt-3 flex items-center justify-center gap-1.5 text-xs text-steel">
             <span>Fewer sets</span>
-            {SHADES.map((shade, i) => <span key={shade} title={legend[i]} className={`size-[11px] rounded-[3px] ${shade}`} />)}
+            {SHADES.map((shade, i) => <span key={shade} title={legend[i]} className={`size-2.75 rounded-[3px] ${shade}`} />)}
             <span>More</span>
           </div>
         </div>

@@ -27,6 +27,16 @@ export async function addSet(userId: string, input: SetInput): Promise<WorkoutSe
   return toSet(rows[0])
 }
 
+/** Changes what was lifted, keeping when it was logged. Returns false if the set does not exist or belongs to someone else. */
+export async function updateSet(userId: string, id: string, input: SetInput): Promise<boolean> {
+  if (!isUuid(id)) return false
+  const { rowCount } = await db().query(
+    'update workout_set set exercise = $3, weight_kg = $4, reps = $5 where id = $1 and user_id = $2',
+    [id, userId, input.exercise, input.weightKg, input.reps],
+  )
+  return (rowCount ?? 0) > 0
+}
+
 /** Deletes the set. Returns false if the set does not exist or belongs to someone else. */
 export async function deleteSet(userId: string, id: string): Promise<boolean> {
   if (!isUuid(id)) return false

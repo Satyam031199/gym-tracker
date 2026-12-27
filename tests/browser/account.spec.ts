@@ -97,9 +97,23 @@ test('sign up, log a set, sign out and back in, then delete it', async ({ page }
   await expect(page.getByText('E2E deadlift')).toHaveCount(0)
   await signOut(page)
 
-  // Alice deletes it.
+  // Alice corrects it, then deletes it.
   await signIn(page, alice)
+  await row.getByRole('button', { name: /Edit/ }).click()
+  const editDialog = page.getByRole('dialog', { name: 'Edit set' })
+  await expect(editDialog.getByLabel('Weight (kg)')).toHaveValue('180')
+  await editDialog.getByLabel('Weight (kg)').fill('182.5')
+  await editDialog.getByRole('button', { name: 'Save changes' }).click()
+  await expect(editDialog).toBeHidden({ timeout: 20_000 })
+  await expect(row).toContainText('182.5 kg × 1')
+
+  // Cancelling keeps the set; confirming removes it.
+  const confirm = page.getByRole('dialog', { name: 'Delete this set?' })
   await row.getByRole('button', { name: /Delete/ }).click()
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: /Delete/ }).click()
+  await confirm.getByRole('button', { name: 'Delete set' }).click()
   await expect(page.getByText('No sets yet.')).toBeVisible({ timeout: 15_000 })
   expect(problems).toEqual([])
 })
@@ -160,6 +174,7 @@ test('body heatmap: sample, period toggle, tagging new exercises', async ({ page
   // Clean up the sets; the tags go with the throwaway account.
   for (const name of ['E2E carry', 'E2E sled push']) {
     await page.locator('[data-set]', { hasText: name }).getByRole('button', { name: /Delete/ }).click()
+    await page.getByRole('dialog', { name: 'Delete this set?' }).getByRole('button', { name: 'Delete set' }).click()
     await expect(page.locator('[data-set]', { hasText: name })).toHaveCount(0, { timeout: 15_000 })
   }
   expect(problems).toEqual([])
